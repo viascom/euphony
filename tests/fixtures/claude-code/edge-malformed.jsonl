@@ -1,0 +1,4 @@
+not a json line
+{"type":"summary","summary":"ok","leafUuid":"l1"}
+{truncated
+{"type":"user","uuid":"u1","parentUuid":null,"sessionId":"demo","message":{"role":"user","content":"hi"}}
