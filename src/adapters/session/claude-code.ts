@@ -140,17 +140,54 @@ export const parseClaudeCodeSession = (
 
   // User + assistant entries (future tasks extend tool_use / thinking / tool_result)
   for (const entry of entries) {
-    if (entry.type === 'user' && typeof entry.message?.content === 'string') {
-      messages.push({
-        id: `${sessionId}-${entry.uuid ?? messages.length}`,
-        role: Role.User,
-        content: [{ text: entry.message.content }],
-        metadata: {
-          claude_code_entry_type: 'user',
-          claude_code_uuid: entry.uuid,
-          claude_code_parent_uuid: entry.parentUuid
+    if (entry.type === 'user') {
+      const content = entry.message?.content;
+      if (typeof content === 'string') {
+        if (content.trim() === '') continue;   // skip silent empty per spec
+        messages.push({
+          id: `${sessionId}-${entry.uuid ?? messages.length}`,
+          role: Role.User,
+          content: [{ text: content }],
+          metadata: {
+            claude_code_entry_type: 'user',
+            claude_code_uuid: entry.uuid,
+            claude_code_parent_uuid: entry.parentUuid
+          }
+        });
+        continue;
+      }
+      if (Array.isArray(content)) {
+        for (const block of content as Record<string, unknown>[]) {
+          if (block.type !== 'tool_result') continue;
+          const useId = typeof block.tool_use_id === 'string' ? block.tool_use_id : '';
+          const toolName = toolUseIdToName.get(useId) ?? 'tool';
+          const bodyRaw = block.content;
+          const outputText =
+            typeof bodyRaw === 'string'
+              ? bodyRaw
+              : Array.isArray(bodyRaw)
+                ? bodyRaw.map(b => (isRecord(b) && typeof b.text === 'string' ? b.text : '[non-text block]')).join('\n')
+                : '[empty output]';
+          messages.push({
+            id: `${sessionId}-${useId || entry.uuid}-output`,
+            role: Role.Tool,
+            name: toolName,
+            recipient: toolName,
+            channel: 'output',
+            content: [{ content_type: 'code', text: outputText, language: 'text' }],
+            metadata: {
+              claude_code_entry_type: 'user',
+              claude_code_block_type: 'tool_result',
+              claude_code_tool_use_id: useId,
+              claude_code_is_error: Boolean(block.is_error),
+              claude_code_uuid: entry.uuid,
+              claude_code_parent_uuid: entry.parentUuid
+            }
+          });
         }
-      });
+        continue;
+      }
+      // unknown content shape — skip silently
     } else if (entry.type === 'assistant' && Array.isArray(entry.message?.content)) {
       for (const block of entry.message!.content as Record<string, unknown>[]) {
         if (block.type === 'text' && typeof block.text === 'string') {

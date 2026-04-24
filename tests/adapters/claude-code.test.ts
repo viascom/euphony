@@ -102,4 +102,13 @@ describe('parseClaudeCodeSession', () => {
     const c = grep!.content as Array<Record<string, unknown>>;
     expect(c[0].language).toBe('json');
   });
+
+  it('renders tool_result blocks as Role.Tool on channel=output', () => {
+    const result = parseClaudeCodeSession(loadFixture('tool-use-session.jsonl'));
+    const outputs = result!.conversation.messages.filter(m => m.channel === 'output');
+    expect(outputs.length).toBeGreaterThanOrEqual(4);
+    // First output corresponds to the Bash call — recipient should be resolved
+    expect(outputs[0].recipient).toBe('Bash');
+    expect(outputs[0].role).toBe('tool');
+  });
 });
