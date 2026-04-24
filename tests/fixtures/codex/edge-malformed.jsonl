@@ -1,0 +1,4 @@
+not json at all
+{"timestamp":"2026-03-16T12:00:00Z","type":"session_meta","payload":{"id":"malformed-session","timestamp":"2026-03-16T12:00:00Z"}}
+{broken json
+{"timestamp":"2026-03-16T12:00:01Z","type":"event_msg","payload":{"type":"user_message","message":"hi"}}
