@@ -34,9 +34,9 @@ const summarize = (result: ReturnType<typeof parseCodexSession>) => {
         typeof m.content === 'string'
           ? m.content.slice(0, 60)
           : 'text' in m.content[0]
-            ? String(m.content[0].text ?? '').slice(0, 60)
+            ? m.content[0].text.slice(0, 60)
             : 'instructions' in m.content[0]
-              ? String(m.content[0].instructions ?? '').slice(0, 60)
+              ? (m.content[0].instructions ?? '').slice(0, 60)
               : JSON.stringify(m.content[0]).slice(0, 60)
     }))
   };

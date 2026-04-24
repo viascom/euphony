@@ -1,5 +1,5 @@
 import { config } from '../../config/config';
-import type { Conversation, Message } from '../../types/harmony-types';
+import type { Message } from '../../types/harmony-types';
 import { Role } from '../../types/harmony-types';
 import type { SessionAdapter, SessionParseResult } from './types';
 
@@ -50,6 +50,8 @@ const buildUnifiedDiff = (filePath: string, oldText: string, newText: string): s
   return header + body;
 };
 
+const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
+
 const inferLanguageFromPath = (path: string): string => {
   const dot = path.lastIndexOf('.');
   if (dot < 0) return 'text';
@@ -94,7 +96,7 @@ export const parseClaudeCodeSession = (
   const summaries = entries.filter(e => e.type === 'summary');
   if (summaries.length > 0) {
     const summaryText =
-      `Session summary:\n` +
+      'Session summary:\n' +
       summaries.map(s => `- ${s.summary ?? '(empty)'}`).join('\n') +
       (summaries.length > 1
         ? `\n(File contains ${summaries.length} branches; displaying all entries in file order.)`
@@ -189,7 +191,7 @@ export const parseClaudeCodeSession = (
       }
       // unknown content shape — skip silently
     } else if (entry.type === 'assistant' && Array.isArray(entry.message?.content)) {
-      for (const block of entry.message!.content as Record<string, unknown>[]) {
+      for (const block of entry.message.content as Record<string, unknown>[]) {
         if (block.type === 'text' && typeof block.text === 'string') {
           messages.push({
             id: `${sessionId}-${entry.uuid ?? messages.length}-text`,
@@ -230,14 +232,14 @@ export const parseClaudeCodeSession = (
             language = 'bash';
           } else if (toolName === 'Edit') {
             codeText = buildUnifiedDiff(
-              String(input.file_path ?? ''),
-              String(input.old_string ?? ''),
-              String(input.new_string ?? '')
+              asString(input.file_path),
+              asString(input.old_string),
+              asString(input.new_string)
             );
             language = 'diff';
           } else if (toolName === 'Write') {
-            codeText = String(input.content ?? '');
-            language = inferLanguageFromPath(String(input.file_path ?? ''));
+            codeText = asString(input.content);
+            language = inferLanguageFromPath(asString(input.file_path));
           } else {
             codeText = JSON.stringify(input, null, 2);
             language = 'json';
@@ -286,7 +288,11 @@ export const parseClaudeCodeSession = (
     customLabels.push(['CLI', firstNonSummary.version, 'Claude Code CLI version', config.colors['gray-700']]);
   }
   if (totalTokens > 0) {
-    customLabels.push(['Tokens', String(totalTokens), 'Sum of input+output tokens across assistant entries', config.colors['orange-700']]);
+    customLabels.push([
+      'Tokens', String(totalTokens),
+      'Sum of input+output tokens across assistant entries',
+      config.colors['orange-700']
+    ]);
   }
 
   return {

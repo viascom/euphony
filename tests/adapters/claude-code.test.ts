@@ -63,7 +63,7 @@ describe('parseClaudeCodeSession', () => {
     );
     expect(bash).toBeTruthy();
     expect(bash!.role).toBe('tool');
-    const c = bash!.content as Array<Record<string, unknown>>;
+    const c = bash!.content as Record<string, unknown>[];
     expect(c[0].content_type).toBe('code');
     expect(c[0].language).toBe('bash');
     expect(c[0].text).toBe('ls');
@@ -75,7 +75,7 @@ describe('parseClaudeCodeSession', () => {
       m => m.recipient === 'Edit' && m.channel === 'call'
     );
     expect(edit).toBeTruthy();
-    const c = edit!.content as Array<Record<string, unknown>>;
+    const c = edit!.content as Record<string, unknown>[];
     expect(c[0].language).toBe('diff');
     expect(String(c[0].text)).toContain('--- a/');
     expect(String(c[0].text)).toContain('+Hello World');
@@ -88,7 +88,7 @@ describe('parseClaudeCodeSession', () => {
       m => m.recipient === 'Write' && m.channel === 'call'
     );
     expect(write).toBeTruthy();
-    const c = write!.content as Array<Record<string, unknown>>;
+    const c = write!.content as Record<string, unknown>[];
     expect(c[0].language).toBe('markdown');
     expect(c[0].text).toBe('# Notes\n\nhello');
   });
@@ -99,7 +99,7 @@ describe('parseClaudeCodeSession', () => {
       m => m.recipient === 'Grep' && m.channel === 'call'
     );
     expect(grep).toBeTruthy();
-    const c = grep!.content as Array<Record<string, unknown>>;
+    const c = grep!.content as Record<string, unknown>[];
     expect(c[0].language).toBe('json');
   });
 
