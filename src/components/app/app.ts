@@ -1400,7 +1400,7 @@ export class EuphonyApp extends LitElement {
 
         if (dataType === 'session') {
           this.sessionData = [e.data.payload.sessionData];
-          // sessionSourceId was already set by the caller before posting to the worker
+          this.sessionSourceId = e.data.payload.sessionSourceId;
           this.selectedConversationIDs = new Set();
           this.dataType = DataType.SESSION;
           this._totalConversationSize = 1;
@@ -1408,7 +1408,7 @@ export class EuphonyApp extends LitElement {
           this.isLoadingFromCache = false;
           this.isLoadingFromClipboard = true;
 
-          this.toastMessage = `Codex session loaded successfully from ${sourceName}`;
+          this.toastMessage = `Session loaded successfully from ${sourceName}`;
           this.toastType = 'success';
         } else if (dataType === 'json') {
           this.JSONData = e.data.payload.jsonData;

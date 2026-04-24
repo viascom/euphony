@@ -22,6 +22,7 @@ export type LocalDataWorkerMessage =
             sourceName: 'clipboard' | 'file';
             dataType: 'session';
             sessionData: unknown[];
+            sessionSourceId: SessionSourceId | null;
           }
         | {
             requestID: number;
@@ -199,7 +200,7 @@ const parseLocalData = (
   sourceText: string,
   sessionSourceId: SessionSourceId | null
 ):
-  | { dataType: 'session'; sessionData: unknown[] }
+  | { dataType: 'session'; sessionData: unknown[]; sessionSourceId: SessionSourceId | null }
   | { dataType: 'conversation'; conversationData: Conversation[] }
   | { dataType: 'json'; jsonData: Record<string, unknown>[] } => {
   let allData = parseSourceText(sourceText);
@@ -212,7 +213,8 @@ const parseLocalData = (
   if (sessionSourceId !== null) {
     return {
       dataType: 'session',
-      sessionData: allData as unknown[]
+      sessionData: allData as unknown[],
+      sessionSourceId
     };
   }
 
