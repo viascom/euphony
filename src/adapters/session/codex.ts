@@ -1,6 +1,7 @@
 import { config } from '../../config/config';
 import type { Conversation, Message } from '../../types/harmony-types';
 import { Role } from '../../types/harmony-types';
+import type { SessionAdapter } from './types';
 
 interface CodexSessionEvent {
   timestamp?: string;
@@ -794,8 +795,6 @@ export const parseCodexSession = (
     customLabels
   };
 };
-
-import type { SessionAdapter } from './types';
 
 export const codexAdapter: SessionAdapter = {
   id: 'codex',
