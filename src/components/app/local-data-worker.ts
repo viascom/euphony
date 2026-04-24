@@ -1,5 +1,5 @@
 import type { Conversation } from '../../types/harmony-types';
-import { isCodexSessionJSONL } from '../../adapters/session';
+import type { SessionSourceId } from '../../adapters/session';
 
 type ParsedItem = Record<string, unknown> | string | Conversation;
 
@@ -11,6 +11,7 @@ export type LocalDataWorkerMessage =
         sourceName: 'clipboard' | 'file';
         sourceText?: string;
         sourceFile?: File;
+        sessionSourceId: SessionSourceId | null;
       };
     }
   | {
@@ -195,7 +196,8 @@ const parseSourceText = (sourceText: string): ParsedItem[] => {
 };
 
 const parseLocalData = (
-  sourceText: string
+  sourceText: string,
+  sessionSourceId: SessionSourceId | null
 ):
   | { dataType: 'session'; sessionData: unknown[] }
   | { dataType: 'conversation'; conversationData: Conversation[] }
@@ -206,13 +208,15 @@ const parseLocalData = (
     throw new Error('Failed to read any JSON or JSONL data.');
   }
 
-  if (isCodexSessionJSONL(allData as unknown[])) {
+  // If the user explicitly selected a session source, forward raw lines.
+  if (sessionSourceId !== null) {
     return {
       dataType: 'session',
       sessionData: allData as unknown[]
     };
   }
 
+  // Otherwise, fall back to today's Harmony/JSON heuristics (unchanged).
   const transformedConversationData = extractConversationFromJSONL(
     allData as unknown[]
   );
@@ -248,14 +252,14 @@ self.onmessage = async (e: MessageEvent<LocalDataWorkerMessage>) => {
     return;
   }
 
-  const { requestID, sourceName, sourceText, sourceFile } = e.data.payload;
+  const { requestID, sourceName, sourceText, sourceFile, sessionSourceId } = e.data.payload;
 
   try {
     const text = sourceText ?? (await sourceFile?.text());
     if (text === undefined) {
       throw new Error('No source text or file was provided.');
     }
-    const result = parseLocalData(text);
+    const result = parseLocalData(text, sessionSourceId);
     const message: LocalDataWorkerMessage = {
       command: 'finishParseData',
       payload: {

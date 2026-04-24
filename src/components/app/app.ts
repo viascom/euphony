@@ -16,7 +16,6 @@ import {
   BrowserAPIManager,
   EUPHONY_API_URL
 } from '../../utils/api-manager';
-import { isCodexSessionJSONL } from '../../adapters/session';
 import type { SessionSourceId } from '../../adapters/session';
 import { updatePopperOverlay } from '../../utils/utils';
 import { EuphonyCodex } from '../codex/codex';
@@ -143,7 +142,9 @@ export class EuphonyApp extends LitElement {
   sessionData: unknown[][] = [];
 
   @state()
-  sessionSourceId: SessionSourceId = 'codex';
+  sessionSourceId: SessionSourceId | null = null;
+
+  _loadingSessionSource: SessionSourceId | null = null;
 
   @state()
   dataType: DataType = DataType.CONVERSATION;
@@ -1349,7 +1350,8 @@ export class EuphonyApp extends LitElement {
         payload: {
           requestID,
           sourceName,
-          sourceText
+          sourceText,
+          sessionSourceId: null
         }
       };
       this.localDataWorker.postMessage(message);
@@ -1369,7 +1371,8 @@ export class EuphonyApp extends LitElement {
         payload: {
           requestID,
           sourceName: 'file',
-          sourceFile
+          sourceFile,
+          sessionSourceId: null
         }
       };
       this.localDataWorker.postMessage(message);
@@ -1397,7 +1400,7 @@ export class EuphonyApp extends LitElement {
 
         if (dataType === 'session') {
           this.sessionData = [e.data.payload.sessionData];
-          this.sessionSourceId = 'codex'; // local-data-worker currently still auto-detects codex
+          // sessionSourceId was already set by the caller before posting to the worker
           this.selectedConversationIDs = new Set();
           this.dataType = DataType.SESSION;
           this._totalConversationSize = 1;
@@ -1551,11 +1554,10 @@ export class EuphonyApp extends LitElement {
       // early before any follow-up rendering or pagination work.
       blobPath = blobURL;
 
-      // Codex sessions are JSONL event streams, not Harmony conversations.
-      // Fetch the full event stream if the first page was truncated and route
-      // the result to the Codex renderer.
-      if (isCodexSessionJSONL(data as unknown[])) {
-        let codexSessionEvents = data as unknown[];
+      // Session source explicitly selected — route to the session renderer.
+      if (this.sessionSourceId !== null && this._loadingSessionSource !== null) {
+        const source = this._loadingSessionSource;
+        let sessionEvents = data as unknown[];
         if (total > data.length) {
           const fullResponse = await curAPIManager.getJSONL({
             blobURL,
@@ -1564,10 +1566,11 @@ export class EuphonyApp extends LitElement {
             noCache,
             jmespathQuery
           });
-          codexSessionEvents = fullResponse.data as unknown[];
+          sessionEvents = fullResponse.data as unknown[];
         }
 
-        this.sessionData = [codexSessionEvents];
+        this.sessionData = [sessionEvents];
+        this.sessionSourceId = source;
         this.allConversationData = [];
         this.conversationData = [];
         this.JSONData = [];
@@ -1583,7 +1586,7 @@ export class EuphonyApp extends LitElement {
         }
 
         if (showSuccessToast) {
-          toastMessages.push('Codex session loaded successfully');
+          toastMessages.push('Session loaded successfully');
           this.toastMessage = toastMessages.join('\n\n');
           this.toastType = 'success';
           if (this.toastComponent) {
