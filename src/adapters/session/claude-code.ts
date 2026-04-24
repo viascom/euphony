@@ -37,6 +37,32 @@ const normalizeEntries = (raw: unknown[]): CCEntry[] => {
   return entries;
 };
 
+const buildUnifiedDiff = (filePath: string, oldText: string, newText: string): string => {
+  const oldLines = oldText.split('\n');
+  const newLines = newText.split('\n');
+  const display = filePath || 'file';
+  const header =
+    `--- a/${display}\n+++ b/${display}\n` +
+    `@@ -1,${oldLines.length} +1,${newLines.length} @@\n`;
+  const body =
+    oldLines.map(l => `-${l}`).join('\n') + '\n' +
+    newLines.map(l => `+${l}`).join('\n');
+  return header + body;
+};
+
+const inferLanguageFromPath = (path: string): string => {
+  const dot = path.lastIndexOf('.');
+  if (dot < 0) return 'text';
+  const ext = path.slice(dot + 1).toLowerCase();
+  const map: Record<string, string> = {
+    ts: 'typescript', tsx: 'typescript', js: 'javascript', jsx: 'javascript',
+    py: 'python', rb: 'ruby', go: 'go', rs: 'rust', java: 'java',
+    md: 'markdown', json: 'json', yml: 'yaml', yaml: 'yaml',
+    html: 'html', css: 'css', sh: 'bash', bash: 'bash', sql: 'sql'
+  };
+  return map[ext] ?? 'text';
+};
+
 export const isClaudeCodeSessionJSONL = (raw: unknown[]): boolean => {
   const entries = normalizeEntries(raw);
   if (entries.length === 0) return false;
@@ -59,6 +85,7 @@ export const parseClaudeCodeSession = (
   if (entries.length === 0) return null;
   if (!isClaudeCodeSessionJSONL(raw)) return null;
 
+  const toolUseIdToName = new Map<string, string>();
   const messages: Message[] = [];
   const firstNonSummary = entries.find(e => e.type !== 'summary');
   const sessionId = firstNonSummary?.sessionId ?? `claude-code-${Date.now()}`;
@@ -149,6 +176,49 @@ export const parseClaudeCodeSession = (
               claude_code_block_type: 'thinking',
               claude_code_uuid: entry.uuid,
               claude_code_parent_uuid: entry.parentUuid
+            }
+          });
+        }
+        if (block.type === 'tool_use' && typeof block.name === 'string') {
+          const toolName = block.name;
+          const input = (block.input ?? {}) as Record<string, unknown>;
+          const blockId = typeof block.id === 'string' ? block.id : `${entry.uuid}-tu`;
+
+          toolUseIdToName.set(blockId, toolName);
+
+          let codeText: string;
+          let language: string;
+          if (toolName === 'Bash' && typeof input.command === 'string') {
+            codeText = input.command;
+            language = 'bash';
+          } else if (toolName === 'Edit') {
+            codeText = buildUnifiedDiff(
+              String(input.file_path ?? ''),
+              String(input.old_string ?? ''),
+              String(input.new_string ?? '')
+            );
+            language = 'diff';
+          } else if (toolName === 'Write') {
+            codeText = String(input.content ?? '');
+            language = inferLanguageFromPath(String(input.file_path ?? ''));
+          } else {
+            codeText = JSON.stringify(input, null, 2);
+            language = 'json';
+          }
+
+          messages.push({
+            id: `${sessionId}-${blockId}-call`,
+            role: Role.Tool,
+            name: toolName,
+            recipient: toolName,
+            channel: 'call',
+            content: [{ content_type: 'code', text: codeText, language }],
+            metadata: {
+              claude_code_entry_type: 'assistant',
+              claude_code_block_type: 'tool_use',
+              claude_code_tool: toolName,
+              claude_code_tool_use_id: blockId,
+              claude_code_uuid: entry.uuid
             }
           });
         }

@@ -54,4 +54,18 @@ describe('parseClaudeCodeSession', () => {
     expect(thinking).toBeTruthy();
     expect(thinking!.role).toBe('assistant');
   });
+
+  it('renders Bash tool_use as a bash code block with channel=call', () => {
+    const result = parseClaudeCodeSession(loadFixture('tool-use-session.jsonl'));
+    expect(result).not.toBeNull();
+    const bash = result!.conversation.messages.find(
+      m => m.recipient === 'Bash' && m.channel === 'call'
+    );
+    expect(bash).toBeTruthy();
+    expect(bash!.role).toBe('tool');
+    const c = bash!.content as Array<Record<string, unknown>>;
+    expect(c[0].content_type).toBe('code');
+    expect(c[0].language).toBe('bash');
+    expect(c[0].text).toBe('ls');
+  });
 });
