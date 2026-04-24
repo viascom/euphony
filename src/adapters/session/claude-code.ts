@@ -2,6 +2,10 @@ import { config } from '../../config/config';
 import type { Message } from '../../types/harmony-types';
 import { Role } from '../../types/harmony-types';
 import type { SessionAdapter, SessionParseResult } from './types';
+import {
+  buildUnifiedDiff,
+  inferLanguageFromPath
+} from './shared/tool-formatting';
 
 interface CCEntry {
   type?: string;
@@ -37,33 +41,7 @@ const normalizeEntries = (raw: unknown[]): CCEntry[] => {
   return entries;
 };
 
-const buildUnifiedDiff = (filePath: string, oldText: string, newText: string): string => {
-  const oldLines = oldText.split('\n');
-  const newLines = newText.split('\n');
-  const display = filePath || 'file';
-  const header =
-    `--- a/${display}\n+++ b/${display}\n` +
-    `@@ -1,${oldLines.length} +1,${newLines.length} @@\n`;
-  const body =
-    oldLines.map(l => `-${l}`).join('\n') + '\n' +
-    newLines.map(l => `+${l}`).join('\n');
-  return header + body;
-};
-
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
-
-const inferLanguageFromPath = (path: string): string => {
-  const dot = path.lastIndexOf('.');
-  if (dot < 0) return 'text';
-  const ext = path.slice(dot + 1).toLowerCase();
-  const map: Record<string, string> = {
-    ts: 'typescript', tsx: 'typescript', js: 'javascript', jsx: 'javascript',
-    py: 'python', rb: 'ruby', go: 'go', rs: 'rust', java: 'java',
-    md: 'markdown', json: 'json', yml: 'yaml', yaml: 'yaml',
-    html: 'html', css: 'css', sh: 'bash', bash: 'bash', sql: 'sql'
-  };
-  return map[ext] ?? 'text';
-};
 
 export const isClaudeCodeSessionJSONL = (raw: unknown[]): boolean => {
   const entries = normalizeEntries(raw);
