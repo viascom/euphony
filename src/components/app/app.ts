@@ -29,7 +29,6 @@ import type {
   FocusModeSettings,
   MessageLabelSettings
 } from '../preference-window/preference-window';
-import { SESSION_SOURCE_STORAGE_KEY } from '../preference-window/preference-window';
 import { EuphonySearchWindow } from '../search-window/search-window';
 import { NightjarToast } from '../toast/toast';
 import { EuphonyTokenWindow } from '../token-window/token-window';
@@ -139,11 +138,7 @@ export class EuphonyApp extends LitElement {
   sessionData: unknown[][] = [];
 
   @state()
-  sessionSourceId: SessionSourceId | null = (() => {
-    const stored = localStorage.getItem(SESSION_SOURCE_STORAGE_KEY);
-    if (!stored || stored === 'harmony') return null;
-    return stored as SessionSourceId;
-  })();
+  sessionSourceId: SessionSourceId | null = null;
 
   @state()
   dataType: DataType = DataType.CONVERSATION;
@@ -892,10 +887,6 @@ export class EuphonyApp extends LitElement {
     for (const element of this.getConversationViewerElements()) {
       element.preferenceWindowFocusModeSettingsChanged(e);
     }
-  }
-
-  private sessionSourceChanged(e: CustomEvent<SessionSourceId | null>) {
-    this.sessionSourceId = e.detail;
   }
 
   /**
@@ -1827,8 +1818,6 @@ export class EuphonyApp extends LitElement {
         @focus-mode-settings-changed=${(e: CustomEvent<FocusModeSettings>) => {
           this.preferenceWindowFocusModeSettingsChanged(e);
         }}
-        @session-source-changed=${(e: CustomEvent<SessionSourceId | null>) =>
-          this.sessionSourceChanged(e)}
       ></euphony-preference-window>
     `;
 

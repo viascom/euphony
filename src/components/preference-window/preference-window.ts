@@ -5,8 +5,6 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { config } from '../../config/config';
 import { EUPHONY_MESSAGE_CONTENT_TYPES } from '../../types/harmony-types';
 import { updatePopperOverlay } from '../../utils/utils';
-import type { SessionSourceId } from '../../adapters/session/types';
-
 import RadioGroupElement from '@shoelace-style/shoelace/dist/components/radio-group/radio-group.js';
 import SlRangeElement from '@shoelace-style/shoelace/dist/components/range/range.js';
 
@@ -18,24 +16,6 @@ import '@shoelace-style/shoelace/dist/components/switch/switch.js';
 import iconClose from '../../images/icon-cross.svg?raw';
 import iconTriangle from '../../images/icon-play.svg?raw';
 import componentCSS from './preference-window.css?inline';
-
-export const SESSION_SOURCE_STORAGE_KEY = 'euphony.sessionSourceId';
-
-type SessionSourceOption = {
-  id: SessionSourceId | 'harmony';
-  label: string;
-  disabled: boolean;
-};
-
-const SESSION_SOURCE_OPTIONS: SessionSourceOption[] = [
-  { id: 'harmony',     label: 'Harmony conversation (default)', disabled: false },
-  { id: 'codex',       label: 'Codex session',                  disabled: false },
-  { id: 'claude-code', label: 'Claude Code session',            disabled: false },
-  { id: 'gemini-cli',  label: 'Gemini CLI (coming soon)',       disabled: true  },
-  { id: 'copilot-cli', label: 'Copilot CLI (coming soon)',      disabled: true  },
-  { id: 'opencode',    label: 'OpenCode (coming soon)',         disabled: true  },
-  { id: 'cline',       label: 'Cline (coming soon)',            disabled: true  }
-];
 
 const MAX_MAX_MESSAGE_HEIGHT = 3000;
 const DEFAULT_GRID_VIEW_COLUMN_WIDTH = 300;
@@ -164,11 +144,6 @@ export class EuphonyPreferenceWindow extends LitElement {
 
   @state()
   isGridView = false;
-
-  @state()
-  sessionSourcePref: SessionSourceId | 'harmony' =
-    (localStorage.getItem(SESSION_SOURCE_STORAGE_KEY) as SessionSourceId | 'harmony' | null)
-    ?? 'harmony';
 
   @query('#radio-group-max-message-height')
   radioGroupMaxMessageHeight: null | undefined | RadioGroupElement;
@@ -531,21 +506,6 @@ export class EuphonyPreferenceWindow extends LitElement {
     }
     this.writePreferencesToStorage();
     this.notifyParentFocusModeSettings();
-  }
-
-  // Session source selector
-  private sessionSourceChanged(e: Event) {
-    const target = e.target as HTMLSelectElement;
-    const value = target.value as SessionSourceId | 'harmony';
-    this.sessionSourcePref = value;
-    localStorage.setItem(SESSION_SOURCE_STORAGE_KEY, value);
-    this.dispatchEvent(
-      new CustomEvent<SessionSourceId | null>('session-source-changed', {
-        detail: value === 'harmony' ? null : value,
-        bubbles: true,
-        composed: true
-      })
-    );
   }
 
   /**
@@ -1012,30 +972,6 @@ export class EuphonyPreferenceWindow extends LitElement {
             class="divider"
             ?is-hidden=${!this.enabledOptions.comparisonWidth}
           ></div>
-
-          <div class="setting-block">
-            <div class="setting-block-header">Session Source</div>
-            <div class="setting-block-content">
-              <div class="form-row">
-                <label for="session-source">Session source (when loading JSONL/JSON)</label>
-                <select
-                  id="session-source"
-                  .value=${this.sessionSourcePref}
-                  @change=${(e: Event) => this.sessionSourceChanged(e)}
-                >
-                  ${SESSION_SOURCE_OPTIONS.map(
-                    opt => html`
-                      <option value=${opt.id} ?disabled=${opt.disabled}>
-                        ${opt.label}
-                      </option>
-                    `
-                  )}
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div class="divider"></div>
 
           <div
             class="setting-block"
