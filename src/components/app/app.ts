@@ -1,7 +1,7 @@
 import { downloadText } from '@xiaohk/utils';
 import { format } from 'd3-format';
 import { css, html, LitElement, PropertyValues, unsafeCSS } from 'lit';
-import { customElement, property, query, state } from 'lit/decorators.js';
+import { customElement, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type {
@@ -42,12 +42,9 @@ import '@shoelace-style/shoelace/dist/components/input/input.js';
 import shoelaceCSS from '@shoelace-style/shoelace/dist/themes/light.css?inline';
 import iconArrowUp from '../../images/icon-arrow-up.svg?raw';
 import iconInfo from '../../images/icon-burger.svg?raw';
-import iconCache from '../../images/icon-cache.svg?raw';
 import iconClipboard from '../../images/icon-clipboard.svg?raw';
 import iconCode from '../../images/icon-code-comment.svg?raw';
-import iconClose from '../../images/icon-cross.svg?raw';
 import iconEdit from '../../images/icon-edit.svg?raw';
-import iconFilter from '../../images/icon-filter.svg?raw';
 import iconInfoSmall from '../../images/icon-info-circle-small.svg?raw';
 import iconLaptop from '../../images/icon-macbook.svg?raw';
 import iconSetting from '../../images/icon-settings.svg?raw';
@@ -575,6 +572,7 @@ export class EuphonyApp extends LitElement {
     }
 
     this.urlManager.updateURL();
+    await this.updateComplete;
   }
 
   pageClicked(e: CustomEvent<number>) {

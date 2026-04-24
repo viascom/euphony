@@ -1,8 +1,6 @@
-import SlSwitchElement from '@shoelace-style/shoelace/dist/components/switch/switch.js';
 import { css, html, LitElement, PropertyValues, unsafeCSS } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import { config } from '../../config/config';
 import { EUPHONY_MESSAGE_CONTENT_TYPES } from '../../types/harmony-types';
 import { updatePopperOverlay } from '../../utils/utils';
 import RadioGroupElement from '@shoelace-style/shoelace/dist/components/radio-group/radio-group.js';
