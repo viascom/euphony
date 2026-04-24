@@ -39,6 +39,26 @@ structured chat data and Codex sessions in the browser.
 | Harmony token rendering     | Shows Harmony renderer output, token IDs, decoded tokens, and rendered display strings.                                    |
 | Embeddable web components   | Ships reusable custom elements for integrating the viewer into other web apps in any framework (e.g., React, Svelte, Vue). |
 
+## Supported Session Sources
+
+Use the **Session source** selector in Preferences (or the `&source=` URL parameter) to tell Euphony how to parse a JSONL/JSON file:
+
+| Source             | Status               | Notes                                                |
+| ------------------ | -------------------- | ---------------------------------------------------- |
+| Harmony (default)  | supported            | Existing Conversation / JSON auto-detection path.    |
+| Codex              | supported            | Previously auto-detected; now explicit.              |
+| Claude Code        | **new in this release** | `.jsonl` files under `~/.claude/projects/...`.    |
+| Gemini CLI         | planned              | Coming in a future release.                          |
+| Copilot CLI        | planned              | Coming in a future release.                          |
+| OpenCode           | planned              | Coming in a future release.                          |
+| Cline              | planned              | Coming in a future release.                          |
+
+### Embedding a specific source
+
+`<euphony-session source="claude-code" session-string="...">` renders a Claude Code session directly from a JSON/JSONL string.
+
+`<euphony-codex>` is preserved as a backwards-compatible alias for `<euphony-session source="codex">`.
+
 ## Get Started
 
 There are two ways you can use Euphony.

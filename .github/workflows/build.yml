@@ -30,3 +30,6 @@ jobs:
 
       - name: Build library
         run: pnpm run build:library
+
+      - name: Run tests
+        run: pnpm run test
