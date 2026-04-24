@@ -19,8 +19,8 @@ export type LocalDataWorkerMessage =
         | {
             requestID: number;
             sourceName: 'clipboard' | 'file';
-            dataType: 'codex';
-            codexSessionData: unknown[];
+            dataType: 'session';
+            sessionData: unknown[];
           }
         | {
             requestID: number;
@@ -197,7 +197,7 @@ const parseSourceText = (sourceText: string): ParsedItem[] => {
 const parseLocalData = (
   sourceText: string
 ):
-  | { dataType: 'codex'; codexSessionData: unknown[] }
+  | { dataType: 'session'; sessionData: unknown[] }
   | { dataType: 'conversation'; conversationData: Conversation[] }
   | { dataType: 'json'; jsonData: Record<string, unknown>[] } => {
   let allData = parseSourceText(sourceText);
@@ -208,8 +208,8 @@ const parseLocalData = (
 
   if (isCodexSessionJSONL(allData as unknown[])) {
     return {
-      dataType: 'codex',
-      codexSessionData: allData as unknown[]
+      dataType: 'session',
+      sessionData: allData as unknown[]
     };
   }
 

@@ -17,6 +17,7 @@ import {
   EUPHONY_API_URL
 } from '../../utils/api-manager';
 import { isCodexSessionJSONL } from '../../adapters/session';
+import type { SessionSourceId } from '../../adapters/session';
 import { updatePopperOverlay } from '../../utils/utils';
 import { EuphonyCodex } from '../codex/codex';
 import { NightjarConfirmDialog } from '../confirm-dialog/confirm-dialog';
@@ -73,7 +74,7 @@ export interface ToastMessage {
 
 enum DataType {
   CONVERSATION = 'conversation',
-  CODEX = 'codex',
+  SESSION = 'session',
   JSON = 'json'
 }
 
@@ -139,7 +140,10 @@ export class EuphonyApp extends LitElement {
   JSONData: Record<string, unknown>[] = [];
 
   @state()
-  codexSessionData: unknown[][] = [];
+  sessionData: unknown[][] = [];
+
+  @state()
+  sessionSourceId: SessionSourceId = 'codex';
 
   @state()
   dataType: DataType = DataType.CONVERSATION;
@@ -1386,15 +1390,16 @@ export class EuphonyApp extends LitElement {
         blobPath = null;
         this.isLoadingData = false;
 
-        this.codexSessionData = [];
+        this.sessionData = [];
         this.allConversationData = [];
         this.conversationData = [];
         this.JSONData = [];
 
-        if (dataType === 'codex') {
-          this.codexSessionData = [e.data.payload.codexSessionData];
+        if (dataType === 'session') {
+          this.sessionData = [e.data.payload.sessionData];
+          this.sessionSourceId = 'codex'; // local-data-worker currently still auto-detects codex
           this.selectedConversationIDs = new Set();
-          this.dataType = DataType.CODEX;
+          this.dataType = DataType.SESSION;
           this._totalConversationSize = 1;
           this._totalConversationSizeIncludingUnfiltered = 1;
           this.isLoadingFromCache = false;
@@ -1512,7 +1517,7 @@ export class EuphonyApp extends LitElement {
   }> => {
     this.isLoadingData = true;
     this.isLoadingFromClipboard = false;
-    this.codexSessionData = [];
+    this.sessionData = [];
     let loadedURL = blobURL;
     const toastMessages = [];
 
@@ -1562,12 +1567,12 @@ export class EuphonyApp extends LitElement {
           codexSessionEvents = fullResponse.data as unknown[];
         }
 
-        this.codexSessionData = [codexSessionEvents];
+        this.sessionData = [codexSessionEvents];
         this.allConversationData = [];
         this.conversationData = [];
         this.JSONData = [];
         this.selectedConversationIDs = new Set();
-        this.dataType = DataType.CODEX;
+        this.dataType = DataType.SESSION;
         this._totalConversationSize = 1;
         this._totalConversationSizeIncludingUnfiltered = 1;
         this.isLoadingData = false;
@@ -1792,8 +1797,8 @@ export class EuphonyApp extends LitElement {
       case DataType.CONVERSATION:
         conversationList = this.conversationData;
         break;
-      case DataType.CODEX:
-        conversationList = this.codexSessionData;
+      case DataType.SESSION:
+        conversationList = this.sessionData;
         break;
       case DataType.JSON:
         conversationList = this.JSONData;
@@ -1936,7 +1941,7 @@ export class EuphonyApp extends LitElement {
             }}
           ></euphony-conversation>
         `;
-      } else if (this.dataType === DataType.CODEX) {
+      } else if (this.dataType === DataType.SESSION) {
         const curCodexSession = conversation as unknown[];
         euphonyTemplate = html`
           <euphony-codex
