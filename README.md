@@ -5,17 +5,9 @@
 
 Visualize harmony chat conversations and Codex sessions in your browser 🎵
 
-<table>
-  <tr>
-    <td colspan="3"><a href="https://openai.github.io/euphony/"><img src='https://github.com/user-attachments/assets/cfdccb43-a63f-4495-8718-63efde8a1a11' width="100%"></a></td>
-  </tr>
-  <tr></tr>
-  <tr>
-     <td><a href="https://openai.github.io/euphony/">🎵 Euphony Demo</a></td>
-     <td><a href="https://openai.github.io/euphony/?path=https://huggingface.co/datasets/xiaohk/x-datasets/resolve/main/health-bench-hard-20250508.jsonl">💬 Harmony Chat Example</a></td>
-     <td><a href="https://openai.github.io/euphony/?path=https://huggingface.co/datasets/victor/codex-sample-session/resolve/main/codex-session-hi-2026-03-16.jsonl">🤖 Codex Session Example</a></td>
-  </tr>
-</table>
+<p align="center">
+  <a href="https://openai.github.io/euphony/"><img src='https://github.com/user-attachments/assets/cfdccb43-a63f-4495-8718-63efde8a1a11' width="100%"></a>
+</p>
 
 [Harmony](https://github.com/openai/harmony) conversations and [Codex session
 logs](https://developers.openai.com/codex/cli/features) are useful across
@@ -30,7 +22,7 @@ structured chat data and Codex sessions in the browser.
 | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
 | Harmony conversation viewer | Renders Harmony conversations with support for different message types and metadata.                                       |
 | Codex session viewer        | Detects Codex session JSONL files, converts them into a conversation, and renders them in the same viewer.                 |
-| Flexible loading            | Loads data from the clipboard, local `.json` or `.jsonl` files, or public HTTP(S) JSON/JSONL URLs.                         |
+| Flexible loading            | Loads data from the clipboard or local `.json` / `.jsonl` files.                                                           |
 | Markdown and HTML rendering | Renders markdown in message content, including formulas and optional HTML blocks.                                          |
 | Translation                 | Translates non-English text into English in normal mode or frontend-only mode with a user-provided OpenAI API key.         |
 | Metadata inspection         | Exposes conversation-level and message-level metadata directly in the UI.                                                  |
@@ -41,7 +33,7 @@ structured chat data and Codex sessions in the browser.
 
 ## Supported Session Sources
 
-Use the **Session source** selector in Preferences (or the `&source=` URL parameter) to tell Euphony how to parse a JSONL/JSON file:
+Pick a specific source via the main menu (`Load Codex session`, `Load Claude Code session`) — the menu entry you choose determines how the file is parsed. `Load local file` and `Load from clipboard` stay on the default Harmony parse path.
 
 | Source             | Status               | Notes                                                |
 | ------------------ | -------------------- | ---------------------------------------------------- |
@@ -63,20 +55,17 @@ Use the **Session source** selector in Preferences (or the `&source=` URL parame
 
 There are two ways you can use Euphony.
 
-1. Use the [standalone app](https://openai.github.io/euphony/) to view Harmony JSON/JSONL data and Codex session JSONL files.
+1. Use the [standalone app](https://openai.github.io/euphony/) to view Harmony JSON/JSONL data, Codex sessions, and Claude Code sessions.
 2. Use the Euphony JavaScript library to render Harmony data in your own web app.
 
 ### Use [Euphony](https://openai.github.io/euphony/) to View My Data
 
-1. Load data from one of the supported sources:
-   1. Paste JSON or JSONL from the clipboard
-   2. Choose a local `.json` or `.jsonl` file
-   3. Provide a public HTTP(S) URL that serves JSON or JSONL (e.g., Hugging Face)
-2. Euphony automatically detects and renders the input:
-   1. If the JSONL is a list of conversations → Euphony renders all conversations
-   2. If the JSONL is a Codex session file → Euphony renders a structured Codex session timeline
-   3. If the conversation is stored at some top-level field → Euphony renders all conversations and treat other top-level fields as each conversation’s metadata
-   4. Else → Euphony renders the data as raw JSON objects
+1. Pick a load action from the top-right menu:
+   - **Load from clipboard** — paste Harmony JSON or JSONL
+   - **Load local file** — open a local `.json` or `.jsonl` Harmony file
+   - **Load Codex session** — open a Codex CLI `.jsonl` session file
+   - **Load Claude Code session** — open a Claude Code `.jsonl` session file (from `~/.claude/projects/`)
+2. Euphony parses the data according to the action you picked and renders it.
 
 ### Integrate Euphony into My Web App
 
@@ -120,42 +109,16 @@ Euphony web components are customizable. For example, to style these components,
 
 ## Frontend-only and Backend-assisted Modes
 
-Euphony can run in two modes:
-
-| Mode                  | What it is for                                                                                                                                                    |
-| :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend-only mode    | Recommended for static or external hosting. URL loading happens in the browser, and translation uses a user-provided OpenAI API key when needed.                  |
-| Backend-assisted mode | Optional for local development. The FastAPI server supports remote JSON/JSONL loading, backend translation, and Harmony rendering. Useful to load large datasets. |
-
-The backend server is optional. It should only be used locally. Frontend-only mode is controlled with the Vite env variable `VITE_EUPHONY_FRONTEND_ONLY`.
-
-- Set `VITE_EUPHONY_FRONTEND_ONLY=true` to force frontend-only mode.
-- Set `VITE_EUPHONY_FRONTEND_ONLY=false` to use the local backend-assisted mode.
-
-The current backend includes a remote URL fetch path for loading JSON and JSONL data. If you host that backend on an external server, it can introduce SSRF risk because the server may be tricked into fetching attacker-controlled URLs. Therefore, only use the backend-assisted mode for local development.
+Euphony loads local files only. The optional FastAPI backend is retained in the repo (`server/`) for future use but is not reachable from the current UI.
 
 ## Development
 
 To develop Euphony locally, install Node.js and a package manager such as
 [pnpm](https://pnpm.io/).
 
-Start the backend server:
-
 ```bash
 pnpm install
-uvicorn fastapi-main:app --app-dir server --host 127.0.0.1 --port 8020 --reload
-```
-
-Start the frontend development server:
-
-```bash
 pnpm run dev
-```
-
-To force frontend-only mode with Vite:
-
-```bash
-VITE_EUPHONY_FRONTEND_ONLY=true pnpm run dev
 ```
 
 Visit [http://localhost:3000/](http://localhost:3000/), you should see Euphony running in your browser!
@@ -164,13 +127,6 @@ To build the static frontend:
 
 ```bash
 pnpm run build
-python -m http.server -d ./dist
-```
-
-To build a frontend-only static bundle:
-
-```bash
-VITE_EUPHONY_FRONTEND_ONLY=true pnpm run build
 python -m http.server -d ./dist
 ```
 
