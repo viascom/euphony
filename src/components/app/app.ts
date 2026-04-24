@@ -80,12 +80,12 @@ enum DataType {
 }
 
 type MenuItems =
-  | 'Load without cache'
   | 'Load from clipboard'
   | 'Load local file'
+  | 'Load Codex session'
+  | 'Load Claude Code session'
   | 'Editor mode'
   | 'Leave editor mode'
-  | 'Filter data'
   | 'Preferences'
   | 'Code';
 
@@ -834,14 +834,8 @@ export class EuphonyApp extends LitElement {
         this.showPreferenceWindow = true;
         break;
       }
-      case 'Load without cache': {
-        this.loadButtonClicked({ noCache: true }).then(
-          () => {},
-          () => {}
-        );
-        break;
-      }
       case 'Load from clipboard': {
+        this.sessionSourceId = null;
         this.isLoadingData = true;
         navigator.clipboard.readText().then(
           async clipText => {
@@ -855,6 +849,17 @@ export class EuphonyApp extends LitElement {
         break;
       }
       case 'Load local file': {
+        this.sessionSourceId = null;
+        this.localFileInputElement?.click();
+        break;
+      }
+      case 'Load Codex session': {
+        this.sessionSourceId = 'codex';
+        this.localFileInputElement?.click();
+        break;
+      }
+      case 'Load Claude Code session': {
+        this.sessionSourceId = 'claude-code';
         this.localFileInputElement?.click();
         break;
       }
@@ -896,10 +901,6 @@ export class EuphonyApp extends LitElement {
             window.location.href = currentUrl.toString();
           }
         );
-        break;
-      }
-      case 'Filter data': {
-        this.searchWindowComponent?.show();
         break;
       }
       case 'Code': {
@@ -2443,10 +2444,6 @@ export class EuphonyApp extends LitElement {
                     icon: iconSetting
                   },
                   {
-                    name: 'Load without cache',
-                    icon: iconCache
-                  },
-                  {
                     name: 'Load from clipboard',
                     icon: iconClipboard
                   },
@@ -2455,14 +2452,18 @@ export class EuphonyApp extends LitElement {
                     icon: iconLaptop
                   },
                   {
+                    name: 'Load Codex session',
+                    icon: iconLaptop
+                  },
+                  {
+                    name: 'Load Claude Code session',
+                    icon: iconLaptop
+                  },
+                  {
                     name: this.isEditorMode
                       ? 'Leave editor mode'
                       : 'Editor mode',
                     icon: iconEdit
-                  },
-                  {
-                    name: 'Filter data',
-                    icon: iconFilter
                   },
                   {
                     name: 'Code',
