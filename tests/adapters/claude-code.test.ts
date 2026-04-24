@@ -46,4 +46,12 @@ describe('parseClaudeCodeSession', () => {
       'assistant'   // "Hello! How can I help?"
     ]);
   });
+
+  it('maps thinking blocks to the analysis channel', () => {
+    const result = parseClaudeCodeSession(loadFixture('thinking-session.jsonl'));
+    expect(result).not.toBeNull();
+    const thinking = result!.conversation.messages.find(m => m.channel === 'analysis');
+    expect(thinking).toBeTruthy();
+    expect(thinking!.role).toBe('assistant');
+  });
 });

@@ -138,6 +138,20 @@ export const parseClaudeCodeSession = (
             }
           });
         }
+        if (block.type === 'thinking' && typeof block.thinking === 'string') {
+          messages.push({
+            id: `${sessionId}-${entry.uuid ?? messages.length}-thinking`,
+            role: Role.Assistant,
+            content: [{ text: block.thinking }],
+            channel: 'analysis',
+            metadata: {
+              claude_code_entry_type: 'assistant',
+              claude_code_block_type: 'thinking',
+              claude_code_uuid: entry.uuid,
+              claude_code_parent_uuid: entry.parentUuid
+            }
+          });
+        }
       }
     }
   }
