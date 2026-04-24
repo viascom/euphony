@@ -102,15 +102,10 @@ const TOAST_DURATIONS: Record<ToastType, number> = {
 
 type ConversationViewerElement = EuphonyConversation | EuphonySession;
 
-let initURL = '';
-
-// Check if the URL has query parameters
 const urlParams = new URLSearchParams(window.location.search);
-let blobPath = urlParams.get('path');
 
 // User can set the index by url hash (e.g., #conversation-12) or url parameter
-// (e.g., ?index=12). URL parameter is preferred because it can be sent to the
-// server, but internally we use url hash for the scroll.
+// (e.g., ?index=12).
 let conversationIndex = urlParams.get('index');
 let urlHash = window.location.hash;
 const messageIndexString: string | null = urlParams.get('subindex');
@@ -149,8 +144,6 @@ export class EuphonyApp extends LitElement {
     if (!stored || stored === 'harmony') return null;
     return stored as SessionSourceId;
   })();
-
-  _loadingSessionSource: SessionSourceId | null = null;
 
   @state()
   dataType: DataType = DataType.CONVERSATION;
@@ -226,12 +219,6 @@ export class EuphonyApp extends LitElement {
   itemsPerPage = DEFAULT_ITEMS_PER_PAGE;
   _totalConversationSize = 0;
   _totalConversationSizeIncludingUnfiltered = 0;
-
-  // Cache setting
-  // If user provides no-cache=true or clicks reload without cache, we record the
-  // blob path here. It's necessary so we will load without cache when user
-  // changes pages / limits / searches.
-  noCacheBlobPaths = new Set<string>();
 
   get totalConversationSize() {
     return this._totalConversationSize;
@@ -474,80 +461,52 @@ export class EuphonyApp extends LitElement {
   async initData() {
     this.isLoadingData = true;
 
-    // If user has specified a hash, we need to jump to that particular page
-    // containing the conversation
     if (conversationIndex !== null) {
       const conversationIndexNumber = parseInt(conversationIndex);
       this.curPage =
         Math.floor(conversationIndexNumber / this.itemsPerPage) + 1;
     }
 
-    if (blobPath === null) {
-      // User doesn't provide a JSON path in the URL, we use default demo data
-      const response = await fetch('examples/euphony-convo-100.jsonl');
-      const responseText = await response.text();
-      const conversationList: string[] = responseText
-        .split('\n')
-        .filter(d => d !== '');
+    // URL loading is not supported; always load the bundled demo data.
+    const response = await fetch('examples/euphony-convo-100.jsonl');
+    const responseText = await response.text();
+    const conversationList: string[] = responseText
+      .split('\n')
+      .filter(d => d !== '');
 
-      this.dataType = DataType.CONVERSATION;
-      this.allConversationData = conversationList.map(item => {
-        const parsed = parseConversationJSONString(item);
-        if (parsed === null) {
-          throw new Error('Failed to parse conversation JSON string');
-        }
-        return parsed;
-      });
-      console.log(this.allConversationData);
-
-      // Set all the conversations as selected in editor mode
-      if (this.isEditorMode) {
-        this.selectedConversationIDs = new Set();
-        for (let i = 0; i < conversationList.length; i++) {
-          this.selectedConversationIDs.add(i);
-        }
+    this.dataType = DataType.CONVERSATION;
+    this.allConversationData = conversationList.map(item => {
+      const parsed = parseConversationJSONString(item);
+      if (parsed === null) {
+        throw new Error('Failed to parse conversation JSON string');
       }
+      return parsed;
+    });
 
-      this._totalConversationSize = this.allConversationData.length;
-
-      if (this.curPage > this.totalPageNum) {
-        console.error('The conversation index is out of bound.');
-        this.curPage = 1;
+    if (this.isEditorMode) {
+      this.selectedConversationIDs = new Set();
+      for (let i = 0; i < conversationList.length; i++) {
+        this.selectedConversationIDs.add(i);
       }
-
-      this.conversationData = this.allConversationData.slice(
-        (this.curPage - 1) * this.itemsPerPage,
-        this.curPage * this.itemsPerPage
-      );
-      this.isLoadingData = false;
-    } else {
-      initURL = blobPath;
-
-      // Check if we should avoid using cache
-      const noCache = urlParams.get('no-cache') === 'true';
-
-      // Track the noCache setting
-      if (noCache) {
-        this.noCacheBlobPaths.add(initURL);
-      }
-
-      // Run a query to get the data
-      await this.loadData({
-        blobURL: initURL,
-        offset: (this.curPage - 1) * this.itemsPerPage,
-        limit: this.itemsPerPage,
-        showSuccessToast: false,
-        noCache,
-        jmespathQuery: this.jmespathQuery
-      });
     }
 
-    // If the user has provided both urlHash and messageIndex -> scroll to the message
+    this._totalConversationSize = this.allConversationData.length;
+
+    if (this.curPage > this.totalPageNum) {
+      console.error('The conversation index is out of bound.');
+      this.curPage = 1;
+    }
+
+    this.conversationData = this.allConversationData.slice(
+      (this.curPage - 1) * this.itemsPerPage,
+      this.curPage * this.itemsPerPage
+    );
+    this.isLoadingData = false;
+
     if (urlHash !== '' && messageIndex !== null) {
       await this.allChildrenUpdateComplete();
       this.scrollToMessage(urlHash, messageIndex);
     } else if (urlHash !== '') {
-      // If only urlHash is set -> scroll to the conversation
       await this.allChildrenUpdateComplete();
       this.scrollToConversation(urlHash);
     }
@@ -556,71 +515,6 @@ export class EuphonyApp extends LitElement {
   //==========================================================================||
   //                              Event Handlers                              ||
   //==========================================================================||
-  /**
-   * Load the JSONL file from the URL provided in the input element
-   * @returns
-   */
-  async loadButtonClicked({ noCache = false }: { noCache?: boolean } = {}) {
-    const inputElement = this.shadowRoot?.querySelector('sl-input');
-    urlHash = '';
-
-    if (!inputElement) {
-      throw new Error('Input element not found');
-    }
-
-    // Get the blob URL from the input element
-    let blobURL = inputElement.value.trim();
-    if (blobURL === '') {
-      return;
-    }
-
-    // Sometimes the user would copy the euphony url to the input bar, parse
-    // the real blob url from the euphony url
-    const regex = /[?&]path=([^&#]+)/;
-    const match = regex.exec(blobURL);
-    if (match?.[1]) {
-      blobURL = decodeURIComponent(match[1]);
-    }
-
-    // Track the noCache setting
-    if (noCache) {
-      this.noCacheBlobPaths.add(blobURL);
-    }
-    if (this.noCacheBlobPaths.has(blobURL)) {
-      noCache = true;
-    }
-
-    this.curPage = 1;
-    const { isLoadDataSuccessful, loadedURL } = await this.loadData({
-      blobURL,
-      offset: (this.curPage - 1) * this.itemsPerPage,
-      limit: this.itemsPerPage,
-      noCache
-    });
-
-    if (isLoadDataSuccessful) {
-      // The urls can include invalid URL characters like '+', we need to
-      // encode them before updating the URL
-      console.log('loadedURL', loadedURL);
-      let query = `?path=${encodeURIComponent(loadedURL)}`;
-      if (noCache) {
-        query += '&no-cache=true';
-      }
-
-      if (this.itemsPerPage !== DEFAULT_ITEMS_PER_PAGE) {
-        query += `&limit=${this.itemsPerPage}`;
-      }
-
-      if (this.isGridView) {
-        query += `&grid=${this.gridViewColumnWidth}`;
-      }
-
-      history.pushState({}, '', query);
-      blobPath = loadedURL;
-      inputElement.value = loadedURL;
-    }
-  }
-
   /**
    * Serialize the current data and download it as a JSONL file
    */
@@ -656,9 +550,6 @@ export class EuphonyApp extends LitElement {
 
     const jsonLString = jsonStrings.join('\n');
     let fileName = 'conversation.jsonl';
-    if (blobPath !== null) {
-      fileName = blobPath.split('/').pop() ?? 'conversation.jsonl';
-    }
     fileName = fileName.replace('.jsonl', '-edited.jsonl');
     downloadText(jsonLString, null, fileName);
   }
@@ -694,43 +585,17 @@ export class EuphonyApp extends LitElement {
 
   async updatePageNumber(newPageNumber: number, scrollToTop: boolean) {
     this.curPage = newPageNumber;
-    // Reset the hash when the page number is updated
     this.resetHash();
 
-    // Two cases
-    // Case 1: We are loading the local demo data. We can simply slice the data
-    // Case 2: We are loading the real user's remote data. We need to fetch the
-    // the data in the desired page.
-
-    // Case 1: Local demo data
-    if (blobPath === null) {
-      this.conversationData = this.allConversationData.slice(
-        (this.curPage - 1) * this.itemsPerPage,
-        this.curPage * this.itemsPerPage
-      );
-    } else {
-      // Case 2: Real user's remote data
-      let noCache = false;
-      if (this.noCacheBlobPaths.has(blobPath)) {
-        noCache = true;
-      } else {
-        noCache = urlParams.get('no-cache') === 'true';
-      }
-      await this.loadData({
-        blobURL: blobPath,
-        offset: (this.curPage - 1) * this.itemsPerPage,
-        limit: this.itemsPerPage,
-        showSuccessToast: false,
-        noCache,
-        jmespathQuery: this.jmespathQuery
-      });
-    }
+    this.conversationData = this.allConversationData.slice(
+      (this.curPage - 1) * this.itemsPerPage,
+      this.curPage * this.itemsPerPage
+    );
 
     if (scrollToTop) {
       this.scrollToTop(0);
     }
 
-    // Update the URL
     this.urlManager.updateURL();
   }
 
@@ -1031,38 +896,6 @@ export class EuphonyApp extends LitElement {
 
   private sessionSourceChanged(e: CustomEvent<SessionSourceId | null>) {
     this.sessionSourceId = e.detail;
-  }
-
-  async searchWindowQuerySubmitted(e: CustomEvent<string>) {
-    if (blobPath === null) {
-      throw Error('Blob path is not set');
-    }
-
-    const query = e.detail;
-    this.curPage = 1;
-    let noCache = false;
-    if (this.noCacheBlobPaths.has(blobPath)) {
-      noCache = true;
-    } else {
-      noCache = urlParams.get('no-cache') === 'true';
-    }
-
-    const { isLoadDataSuccessful, loadDataMessage } = await this.loadData({
-      blobURL: blobPath,
-      offset: (this.curPage - 1) * this.itemsPerPage,
-      limit: this.itemsPerPage,
-      jmespathQuery: query,
-      noCache: noCache
-    });
-
-    if (isLoadDataSuccessful) {
-      this.searchWindowComponent?.searchSucceeded();
-      // Update the jmespath query and URL
-      this.jmespathQuery = query;
-      this.urlManager.updateURL();
-    } else {
-      this.searchWindowComponent?.searchFailed(loadDataMessage);
-    }
   }
 
   /**
@@ -1419,7 +1252,6 @@ export class EuphonyApp extends LitElement {
           pendingRequest?.resolve();
           break;
         }
-        blobPath = null;
         this.isLoadingData = false;
 
         this.sessionData = [];
@@ -1528,258 +1360,6 @@ export class EuphonyApp extends LitElement {
       });
   }
 
-  loadData = async ({
-    blobURL,
-    offset,
-    limit,
-    showSuccessToast = true,
-    noCache = false,
-    jmespathQuery = ''
-  }: {
-    blobURL: string;
-    offset: number;
-    limit: number;
-    showSuccessToast?: boolean;
-    noCache?: boolean;
-    jmespathQuery?: string;
-  }): Promise<{
-    isLoadDataSuccessful: boolean;
-    loadDataMessage: string;
-    loadedURL: string;
-  }> => {
-    this.isLoadingData = true;
-    this.isLoadingFromClipboard = false;
-    this.sessionData = [];
-    let loadedURL = blobURL;
-    const toastMessages = [];
-
-    try {
-      const curAPIManager = this.isFrontendOnlyMode
-        ? this.browserAPIManager
-        : this.apiManager;
-
-      const { data, total, matchedCount, resolvedURL } =
-        await curAPIManager.getJSONL({
-          blobURL,
-          offset,
-          limit,
-          noCache,
-          jmespathQuery
-        });
-
-      loadedURL = resolvedURL;
-
-      if (data.length === 0) {
-        this.isLoadingData = false;
-        toastMessages.push('No data found.');
-        return {
-          isLoadDataSuccessful: false,
-          loadDataMessage: toastMessages.join('\n\n'),
-          loadedURL: loadedURL
-        };
-      }
-
-      // We know the data is successfully loaded, so we update the URL state
-      // early before any follow-up rendering or pagination work.
-      blobPath = blobURL;
-
-      // Session source explicitly selected — route to the session renderer.
-      this._loadingSessionSource = this.sessionSourceId;
-      if (this.sessionSourceId !== null && this._loadingSessionSource !== null) {
-        const source = this._loadingSessionSource;
-        let sessionEvents = data as unknown[];
-        if (total > data.length) {
-          const fullResponse = await curAPIManager.getJSONL({
-            blobURL,
-            offset: 0,
-            limit: total,
-            noCache,
-            jmespathQuery
-          });
-          sessionEvents = fullResponse.data as unknown[];
-        }
-
-        this.sessionData = [sessionEvents];
-        this.sessionSourceId = source;
-        this.allConversationData = [];
-        this.conversationData = [];
-        this.JSONData = [];
-        this.selectedConversationIDs = new Set();
-        this.dataType = DataType.SESSION;
-        this._totalConversationSize = 1;
-        this._totalConversationSizeIncludingUnfiltered = 1;
-        this.isLoadingData = false;
-        this.isLoadingFromCache = !noCache;
-
-        if (urlHash === '') {
-          this.scrollToTop(0);
-        }
-
-        if (showSuccessToast) {
-          toastMessages.push('Session loaded successfully');
-          this.toastMessage = toastMessages.join('\n\n');
-          this.toastType = 'success';
-          if (this.toastComponent) {
-            this.toastComponent.show();
-          }
-        }
-
-        return {
-          isLoadDataSuccessful: true,
-          loadDataMessage: toastMessages.join('\n\n'),
-          loadedURL: loadedURL
-        };
-      }
-
-      // Check if the data is valid
-      if (!this.validateConversation(data[0])) {
-        // If data is invalid conversation, we render it as JSON
-        toastMessages.push(
-          'Failed to find harmony-formatted data. Render JSON instead.'
-        );
-        this.toastMessage = toastMessages.join('\n\n');
-        this.toastType = 'warning';
-        if (this.toastComponent) {
-          this.toastComponent.show();
-        }
-        this.isLoadingData = false;
-
-        // If there is no hash in the url, scroll to top after loading data
-        if (urlHash === '') {
-          this.scrollToTop(0);
-        }
-
-        const typedData = data as Record<string, unknown>[];
-        this.JSONData = typedData;
-        this.dataType = DataType.JSON;
-        this._totalConversationSize = matchedCount;
-        this._totalConversationSizeIncludingUnfiltered = total;
-
-        toastMessages.push(`Loaded ${matchedCount} conversations`);
-        return {
-          isLoadDataSuccessful: true,
-          loadDataMessage: toastMessages.join('\n\n'),
-          loadedURL: loadedURL
-        };
-      }
-
-      this._totalConversationSize = matchedCount;
-      this._totalConversationSizeIncludingUnfiltered = total;
-
-      // Set all the conversations as selected in editor mode
-      if (this.isEditorMode) {
-        this.selectedConversationIDs = new Set();
-        for (let i = 0; i < data.length; i++) {
-          this.selectedConversationIDs.add(i);
-        }
-      }
-
-      // Conversation
-      // - Conversation string
-      if (typeof data[0] === 'string') {
-        const newData: Conversation[] = data.map(item => {
-          if (typeof item === 'string') {
-            const parsed = parseConversationJSONString(item);
-            if (parsed === null) {
-              throw new Error('Failed to parse conversation JSON string');
-            }
-            return parsed;
-          }
-          return item as Conversation;
-        });
-        this.allConversationData = newData;
-        this.conversationData = newData;
-        this.dataType = DataType.CONVERSATION;
-      } else {
-        // - Conversation object
-        const typedData = data as Conversation[];
-        this.allConversationData = typedData;
-        this.conversationData = typedData;
-        this.dataType = DataType.CONVERSATION;
-      }
-
-      this.isLoadingData = false;
-
-      // If there is no hash in the url, scroll to top after loading data
-      if (urlHash === '') {
-        this.scrollToTop(0);
-      }
-
-      console.log(`Loaded ${limit} conversations`);
-
-      // Update the cache info
-      this.isLoadingFromCache = !noCache;
-
-      // Show a successful toast
-      if (showSuccessToast) {
-        toastMessages.push('Data loaded successfully');
-        this.toastMessage = toastMessages.join('\n\n');
-        this.toastType = 'success';
-        if (this.toastComponent) {
-          this.toastComponent.show();
-        }
-      }
-      return {
-        isLoadDataSuccessful: true,
-        loadDataMessage: toastMessages.join('\n\n'),
-        loadedURL: loadedURL
-      };
-    } catch (error) {
-      console.error('Error loading data', error);
-      // Show a failure toast
-      let errorMessage = `Failed to load the data.\n\n${error}`;
-      if (blobURL.includes(' ')) {
-        errorMessage +=
-          '\n\nMake sure the URL has no spaces or invalid characters.';
-      } else {
-        errorMessage +=
-          '\n\nMake sure the URL is correct and publicly reachable.';
-      }
-
-      toastMessages.push(errorMessage);
-      this.toastMessage = toastMessages.join('\n\n');
-      this.toastType = 'error';
-      if (this.toastComponent) {
-        this.toastComponent.show();
-      }
-
-      this.isLoadingData = false;
-      return {
-        isLoadDataSuccessful: false,
-        loadDataMessage: toastMessages.join('\n\n'),
-        loadedURL: loadedURL
-      };
-    }
-  };
-
-  resetFilter = async (filter: 'jmespath' | 'concept') => {
-    if (blobPath === null) {
-      throw Error('Blob path is not set');
-    }
-
-    if (filter === 'jmespath') {
-      this.jmespathQuery = '';
-    }
-    this.curPage = 1;
-    let noCache = false;
-    if (this.noCacheBlobPaths.has(blobPath)) {
-      noCache = true;
-    } else {
-      noCache = urlParams.get('no-cache') === 'true';
-    }
-
-    await this.loadData({
-      blobURL: blobPath,
-      offset: (this.curPage - 1) * this.itemsPerPage,
-      limit: this.itemsPerPage,
-      showSuccessToast: false,
-      noCache,
-      jmespathQuery: this.jmespathQuery
-    });
-
-    this.urlManager.updateURL();
-  };
-
   resetHash = () => {
     // Remove the hash from the URL but keep the search parameters
     const url = new URL(window.location.href);
@@ -1840,7 +1420,7 @@ export class EuphonyApp extends LitElement {
 
     for (const [i, conversation] of conversationList.entries()) {
       const curID = (this.curPage - 1) * this.itemsPerPage + i;
-      const url = this.urlManager.getShareURL(curID, blobPath);
+      const url = this.urlManager.getShareURL(curID, null);
 
       let euphonyTemplate = html``;
 
@@ -1860,7 +1440,7 @@ export class EuphonyApp extends LitElement {
             sharing-url=${ifDefined(
               this.isLoadingFromClipboard ? undefined : url
             )}
-            data-file-url=${ifDefined(blobPath ?? undefined)}
+            data-file-url=${ifDefined(undefined)}
             focus-mode-author=${JSON.stringify(this.focusModeAuthor)}
             focus-mode-recipient=${JSON.stringify(this.focusModeRecipient)}
             focus-mode-content-type=${JSON.stringify(this.focusModeContentType)}
@@ -1957,7 +1537,7 @@ export class EuphonyApp extends LitElement {
                 e,
                 curID,
                 this.urlManager,
-                blobPath
+                null
               );
             }}
             @harmony-render-button-clicked=${(e: CustomEvent<string>) => {
@@ -2079,7 +1659,7 @@ export class EuphonyApp extends LitElement {
                 e,
                 curID,
                 this.urlManager,
-                blobPath
+                null
               );
             }}
             @harmony-render-button-clicked=${(e: CustomEvent<string>) => {
@@ -2253,24 +1833,7 @@ export class EuphonyApp extends LitElement {
     `;
 
     // Query labels
-    let queryLabels = html``;
-    if (this.jmespathQuery !== '') {
-      queryLabels = html`${queryLabels}
-        <div class="query-label">
-          <span class="query-label-text">JMESPath=${this.jmespathQuery}</span>
-          <span class="query-separator"></span>
-          <span
-            class="svg-icon icon"
-            @click=${() => {
-              this.resetFilter('jmespath').then(
-                () => {},
-                () => {}
-              );
-            }}
-            >${unsafeHTML(iconClose)}</span
-          >
-        </div> `;
-    }
+    const queryLabels = html``;
 
     return html`
       <div
@@ -2292,14 +1855,7 @@ export class EuphonyApp extends LitElement {
           .yesButtonText=${'Enter'}
         ></nightjar-input-dialog>
 
-        <euphony-search-window
-          @search-query-submitted=${(e: CustomEvent<string>) => {
-            this.searchWindowQuerySubmitted(e).then(
-              () => {},
-              () => {}
-            );
-          }}
-        ></euphony-search-window>
+        <euphony-search-window></euphony-search-window>
 
         <euphony-token-window
           @refresh-renderer-list-requested=${(
@@ -2360,42 +1916,6 @@ export class EuphonyApp extends LitElement {
               this.localFileInputChanged(e);
             }}
           />
-          <sl-input
-            size="small"
-            placeholder="Public JSON or JSONL URL"
-            value=${initURL}
-            clearable
-            spellcheck="false"
-            @keydown=${(e: KeyboardEvent) => {
-              // Avoid triggering the page navigation when pressing arrow keys
-              e.stopPropagation();
-
-              const target = e.target as HTMLElement | null;
-              // Load the page when pressing enter
-              if (e.key === 'Enter') {
-                this.loadButtonClicked().then(
-                  () => {
-                    target?.blur();
-                  },
-                  () => {}
-                );
-              }
-            }}
-          >
-          </sl-input>
-
-          <button
-            class="button-load"
-            @click=${() => {
-              this.loadButtonClicked().then(
-                () => {},
-                () => {}
-              );
-            }}
-          >
-            Load
-          </button>
-
           ${downloadButtonTemplate}
 
           <button
