@@ -2,7 +2,7 @@ import { css, html, LitElement, PropertyValues, unsafeCSS } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { Conversation } from '../../types/harmony-types';
-import { parseCodexSession } from '../../utils/codex-session';
+import { parseCodexSession } from '../../adapters/session';
 import type { EuphonyConversation } from '../conversation/conversation';
 import type {
   FocusModeSettings,

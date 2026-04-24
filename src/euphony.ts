@@ -9,5 +9,5 @@ export * from './components/message-unsupported/message-unsupported';
 
 export * from './types/common-types';
 export * from './types/harmony-types';
-export * from './utils/codex-session';
+export * from './adapters/session';
 export * from './utils/utils';

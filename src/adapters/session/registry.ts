@@ -1,6 +1,7 @@
 import type { SessionAdapter, SessionParseResult, SessionSourceId } from './types';
+import { codexAdapter } from './codex';
 
-export const adapters: SessionAdapter[] = [];
+export const adapters: SessionAdapter[] = [codexAdapter];
 
 export const parseSession = (
   sourceId: SessionSourceId,

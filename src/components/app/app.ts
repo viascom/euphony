@@ -16,7 +16,7 @@ import {
   BrowserAPIManager,
   EUPHONY_API_URL
 } from '../../utils/api-manager';
-import { isCodexSessionJSONL } from '../../utils/codex-session';
+import { isCodexSessionJSONL } from '../../adapters/session';
 import { updatePopperOverlay } from '../../utils/utils';
 import { EuphonyCodex } from '../codex/codex';
 import { NightjarConfirmDialog } from '../confirm-dialog/confirm-dialog';

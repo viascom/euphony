@@ -1,0 +1,182 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`parseCodexSession — baseline snapshots > parses the minimal fixture 1`] = `
+{
+  "id": "test-session-1",
+  "labels": [
+    [
+      "Session",
+      "test-ses",
+    ],
+    [
+      "CLI",
+      "0.1.0",
+    ],
+    [
+      "Events",
+      "5",
+    ],
+  ],
+  "messages": [
+    {
+      "channel": null,
+      "name": "codex",
+      "preview": "Codex session
+id: test-session-1
+started: 2026-03-16T12:00:0",
+      "recipient": null,
+      "role": "system",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "Hello, Codex",
+      "recipient": null,
+      "role": "user",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "Hi there.",
+      "recipient": null,
+      "role": "assistant",
+    },
+    {
+      "channel": "call",
+      "name": "exec_command",
+      "preview": "ls",
+      "recipient": "exec_command",
+      "role": "tool",
+    },
+    {
+      "channel": "output",
+      "name": "exec_command",
+      "preview": "file.txt
+",
+      "recipient": "exec_command",
+      "role": "tool",
+    },
+  ],
+}
+`;
+
+exports[`parseCodexSession — baseline snapshots > parses the rich fixture 1`] = `
+{
+  "id": "019cf649-f4dc-7ed0-bcc5-7022e75ad50f",
+  "labels": [
+    [
+      "Session",
+      "019cf649",
+    ],
+    [
+      "Model",
+      "gpt-5.4",
+    ],
+    [
+      "CLI",
+      "0.114.0",
+    ],
+    [
+      "Events",
+      "24",
+    ],
+  ],
+  "messages": [
+    {
+      "channel": null,
+      "name": "codex",
+      "preview": "Codex session
+id: 019cf649-f4dc-7ed0-bcc5-7022e75ad50f
+start",
+      "recipient": null,
+      "role": "system",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "You are Codex, a coding agent based on GPT-5. You and the us",
+      "recipient": null,
+      "role": "developer",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "<permissions instructions>
+Filesystem sandboxing defines whi",
+      "recipient": null,
+      "role": "developer",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "# AGENTS.md instructions for /Users/vm/code/mini-world
+
+<INS",
+      "recipient": null,
+      "role": "user",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "<collaboration_mode># Collaboration Mode: Default
+
+You are n",
+      "recipient": null,
+      "role": "developer",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "hi",
+      "recipient": null,
+      "role": "user",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "Hi. What do you need help with in this repo?",
+      "recipient": null,
+      "role": "assistant",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "list files",
+      "recipient": null,
+      "role": "user",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "I’m listing the files in the current workspace so I can show",
+      "recipient": null,
+      "role": "assistant",
+    },
+    {
+      "channel": "call",
+      "name": "exec_command",
+      "preview": "rg --files",
+      "recipient": "exec_command",
+      "role": "tool",
+    },
+    {
+      "channel": "output",
+      "name": "exec_command",
+      "preview": "Chunk ID: 032fce
+Wall time: 0.0289 seconds
+Process exited wi",
+      "recipient": "exec_command",
+      "role": "tool",
+    },
+    {
+      "channel": null,
+      "name": null,
+      "preview": "Current non-ignored files in \`/Users/vm/code/mini-world\`:
+
+\`",
+      "recipient": null,
+      "role": "assistant",
+    },
+  ],
+}
+`;

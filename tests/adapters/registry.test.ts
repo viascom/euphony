@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { SessionAdapter } from '../../src/adapters/session/types';
 import { parseSession } from '../../src/adapters/session/registry';
@@ -21,7 +23,23 @@ describe('parseSession', () => {
     expect(result).toBeNull();
   });
 
-  it.todo('delegates to the matching adapter (enabled in Task 5 once codex is registered)');
+  it('delegates to the matching adapter', () => {
+    // Codex parser rejects empty input with null, proving dispatch reached it.
+    expect(parseSession('codex', [])).toBeNull();
+
+    // And a real session returns a conversation.
+    const raw = readFileSync(
+      resolve(__dirname, '..', 'fixtures', 'codex', 'minimal-session.jsonl'),
+      'utf8'
+    );
+    const events = raw
+      .split('\n')
+      .filter(Boolean)
+      .map((l: string) => JSON.parse(l));
+    const parsed = parseSession('codex', events);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.conversation.messages.length).toBeGreaterThan(0);
+  });
 
   // Sanity check that the stub object compiles against the interface.
   it('type-matches SessionAdapter', () => {

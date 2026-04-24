@@ -1,5 +1,5 @@
 import type { Conversation } from '../../types/harmony-types';
-import { isCodexSessionJSONL } from '../../utils/codex-session';
+import { isCodexSessionJSONL } from '../../adapters/session';
 
 type ParsedItem = Record<string, unknown> | string | Conversation;
 
