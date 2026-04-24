@@ -1,5 +1,6 @@
 /* eslint-disable max-len */
 export * from './components/codex/codex';
+export * from './components/session/session';
 export * from './components/conversation/conversation';
 export * from './components/message-code/message-code';
 export * from './components/message-developer-content/message-developer-content';
