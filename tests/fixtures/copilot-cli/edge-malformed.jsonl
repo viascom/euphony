@@ -1,0 +1,5 @@
+not-json
+{"random": "object"}
+{"type":"session.start","data":{"sessionId":"m","version":1,"producer":"copilot-agent","copilotVersion":"1.0.0","startTime":"2026-04-25T00:00:00.000Z","context":{"cwd":"/w","gitRoot":"/w","branch":"main","headCommit":"abc1234"}},"id":"e1","timestamp":"2026-04-25T00:00:00.000Z"}
+{"broken
+{"type":"user.message","data":{"content":"hi"},"id":"e2","timestamp":"2026-04-25T00:00:01.000Z"}

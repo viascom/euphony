@@ -1,0 +1,1 @@
+{"type":"session.start","data":{"sessionId":"empty-cop","version":1,"producer":"copilot-agent","copilotVersion":"1.0.0","startTime":"2026-04-25T00:00:00.000Z","context":{"cwd":"/workspace","gitRoot":"/workspace","branch":"main","headCommit":"abc1234"}},"id":"e1","timestamp":"2026-04-25T00:00:00.000Z"}
