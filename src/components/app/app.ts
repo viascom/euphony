@@ -18,7 +18,7 @@ import {
 } from '../../utils/api-manager';
 import type { SessionSourceId } from '../../adapters/session';
 import { updatePopperOverlay } from '../../utils/utils';
-import { EuphonyCodex } from '../codex/codex';
+import type { EuphonySession } from '../session/session';
 import { NightjarConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import {
   EuphonyConversation,
@@ -53,6 +53,7 @@ import iconLaptop from '../../images/icon-macbook.svg?raw';
 import iconSetting from '../../images/icon-settings.svg?raw';
 
 import '../codex/codex';
+import '../session/session';
 import '../confirm-dialog/confirm-dialog';
 import '../conversation/conversation';
 import '../input-dialog/input-dialog';
@@ -98,7 +99,7 @@ const TOAST_DURATIONS: Record<ToastType, number> = {
   error: 15000
 };
 
-type ConversationViewerElement = EuphonyConversation | EuphonyCodex;
+type ConversationViewerElement = EuphonyConversation | EuphonySession;
 
 let initURL = '';
 
@@ -1781,7 +1782,7 @@ export class EuphonyApp extends LitElement {
       ...(this.shadowRoot?.querySelectorAll<EuphonyConversation>(
         'euphony-conversation'
       ) ?? []),
-      ...(this.shadowRoot?.querySelectorAll<EuphonyCodex>('euphony-codex') ??
+      ...(this.shadowRoot?.querySelectorAll<EuphonySession>('euphony-session') ??
         [])
     ];
   }
@@ -1947,8 +1948,9 @@ export class EuphonyApp extends LitElement {
       } else if (this.dataType === DataType.SESSION) {
         const curCodexSession = conversation as unknown[];
         euphonyTemplate = html`
-          <euphony-codex
+          <euphony-session
             id="euphony-conversation-${curID}"
+            source=${this.sessionSourceId ?? 'codex'}
             .sessionData=${curCodexSession}
             conversation-label="Session"
             conversation-max-width=${ifDefined(
@@ -2054,7 +2056,7 @@ export class EuphonyApp extends LitElement {
             @harmony-render-button-clicked=${(e: CustomEvent<string>) => {
               this.harmonyRenderButtonClicked(e);
             }}
-          ></euphony-codex>
+          ></euphony-session>
         `;
       } else {
         const curJSON = conversation as Record<string, unknown>;
