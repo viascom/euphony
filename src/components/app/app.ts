@@ -29,6 +29,7 @@ import type {
   FocusModeSettings,
   MessageLabelSettings
 } from '../preference-window/preference-window';
+import { SESSION_SOURCE_STORAGE_KEY } from '../preference-window/preference-window';
 import { EuphonySearchWindow } from '../search-window/search-window';
 import { NightjarToast } from '../toast/toast';
 import { EuphonyTokenWindow } from '../token-window/token-window';
@@ -143,7 +144,11 @@ export class EuphonyApp extends LitElement {
   sessionData: unknown[][] = [];
 
   @state()
-  sessionSourceId: SessionSourceId | null = null;
+  sessionSourceId: SessionSourceId | null = (() => {
+    const stored = localStorage.getItem(SESSION_SOURCE_STORAGE_KEY);
+    if (!stored || stored === 'harmony') return null;
+    return stored as SessionSourceId;
+  })();
 
   _loadingSessionSource: SessionSourceId | null = null;
 
@@ -1005,6 +1010,10 @@ export class EuphonyApp extends LitElement {
     }
   }
 
+  private sessionSourceChanged(e: CustomEvent<SessionSourceId | null>) {
+    this.sessionSourceId = e.detail;
+  }
+
   async searchWindowQuerySubmitted(e: CustomEvent<string>) {
     if (blobPath === null) {
       throw Error('Blob path is not set');
@@ -1352,7 +1361,7 @@ export class EuphonyApp extends LitElement {
           requestID,
           sourceName,
           sourceText,
-          sessionSourceId: null
+          sessionSourceId: this.sessionSourceId
         }
       };
       this.localDataWorker.postMessage(message);
@@ -1373,7 +1382,7 @@ export class EuphonyApp extends LitElement {
           requestID,
           sourceName: 'file',
           sourceFile,
-          sessionSourceId: null
+          sessionSourceId: this.sessionSourceId
         }
       };
       this.localDataWorker.postMessage(message);
@@ -1556,6 +1565,7 @@ export class EuphonyApp extends LitElement {
       blobPath = blobURL;
 
       // Session source explicitly selected — route to the session renderer.
+      this._loadingSessionSource = this.sessionSourceId;
       if (this.sessionSourceId !== null && this._loadingSessionSource !== null) {
         const source = this._loadingSessionSource;
         let sessionEvents = data as unknown[];
@@ -2218,6 +2228,8 @@ export class EuphonyApp extends LitElement {
         @focus-mode-settings-changed=${(e: CustomEvent<FocusModeSettings>) => {
           this.preferenceWindowFocusModeSettingsChanged(e);
         }}
+        @session-source-changed=${(e: CustomEvent<SessionSourceId | null>) =>
+          this.sessionSourceChanged(e)}
       ></euphony-preference-window>
     `;
 
