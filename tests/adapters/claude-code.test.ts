@@ -68,4 +68,38 @@ describe('parseClaudeCodeSession', () => {
     expect(c[0].language).toBe('bash');
     expect(c[0].text).toBe('ls');
   });
+
+  it('renders Edit tool_use as a unified diff', () => {
+    const result = parseClaudeCodeSession(loadFixture('tool-use-session.jsonl'));
+    const edit = result!.conversation.messages.find(
+      m => m.recipient === 'Edit' && m.channel === 'call'
+    );
+    expect(edit).toBeTruthy();
+    const c = edit!.content as Array<Record<string, unknown>>;
+    expect(c[0].language).toBe('diff');
+    expect(String(c[0].text)).toContain('--- a/');
+    expect(String(c[0].text)).toContain('+Hello World');
+    expect(String(c[0].text)).toContain('-Hello');
+  });
+
+  it('renders Write tool_use as code with inferred language', () => {
+    const result = parseClaudeCodeSession(loadFixture('tool-use-session.jsonl'));
+    const write = result!.conversation.messages.find(
+      m => m.recipient === 'Write' && m.channel === 'call'
+    );
+    expect(write).toBeTruthy();
+    const c = write!.content as Array<Record<string, unknown>>;
+    expect(c[0].language).toBe('markdown');
+    expect(c[0].text).toBe('# Notes\n\nhello');
+  });
+
+  it('falls back to JSON for unknown tools (Grep)', () => {
+    const result = parseClaudeCodeSession(loadFixture('tool-use-session.jsonl'));
+    const grep = result!.conversation.messages.find(
+      m => m.recipient === 'Grep' && m.channel === 'call'
+    );
+    expect(grep).toBeTruthy();
+    const c = grep!.content as Array<Record<string, unknown>>;
+    expect(c[0].language).toBe('json');
+  });
 });
