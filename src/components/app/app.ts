@@ -395,23 +395,6 @@ export class EuphonyApp extends LitElement {
     });
   }
 
-  private readSourceFromURL(): SessionSourceId | null {
-    const params = new URL(window.location.href).searchParams;
-    const raw = params.get('source');
-    if (!raw) return null;
-    const valid: SessionSourceId[] = [
-      'codex', 'claude-code', 'gemini-cli', 'copilot-cli', 'opencode', 'cline'
-    ];
-    return valid.includes(raw as SessionSourceId) ? (raw as SessionSourceId) : null;
-  }
-
-  connectedCallback(): void {
-    super.connectedCallback();
-    const urlSource = this.readSourceFromURL();
-    if (urlSource !== null) {
-      this.sessionSourceId = urlSource;
-    }
-  }
 
   disconnectedCallback(): void {
     this.localDataWorker.terminate();
