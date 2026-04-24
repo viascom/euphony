@@ -20,10 +20,7 @@ import type { SessionSourceId } from '../../adapters/session';
 import { updatePopperOverlay } from '../../utils/utils';
 import type { EuphonySession } from '../session/session';
 import { NightjarConfirmDialog } from '../confirm-dialog/confirm-dialog';
-import {
-  EuphonyConversation,
-  parseConversationJSONString
-} from '../conversation/conversation';
+import { EuphonyConversation } from '../conversation/conversation';
 import { NightjarInputDialog } from '../input-dialog/input-dialog';
 import type {
   FocusModeSettings,
@@ -100,14 +97,11 @@ type ConversationViewerElement = EuphonyConversation | EuphonySession;
 
 const urlParams = new URLSearchParams(window.location.search);
 
-// User can set the index by url hash (e.g., #conversation-12) or url parameter
-// (e.g., ?index=12).
+// Pagination state can be deep-linked via url hash (e.g., #conversation-12) or
+// url parameter (e.g., ?index=12). The hash is consumed lazily by the
+// pagination handlers when the user has loaded data.
 let conversationIndex = urlParams.get('index');
 let urlHash = window.location.hash;
-const messageIndexString: string | null = urlParams.get('subindex');
-const messageIndex: number | null = messageIndexString
-  ? parseInt(messageIndexString)
-  : null;
 if (conversationIndex !== null) {
   urlHash = `#conversation-${conversationIndex}`;
   window.location.hash = urlHash;
@@ -242,7 +236,7 @@ export class EuphonyApp extends LitElement {
   showToolBarMenu = false;
 
   @state()
-  isLoadingFromCache = true;
+  isLoadingFromCache = false;
 
   @state()
   isLoadingFromClipboard = false;
@@ -402,11 +396,6 @@ export class EuphonyApp extends LitElement {
    * This method is called when the DOM is added for the first time
    */
   firstUpdated() {
-    this.initData().then(
-      () => {},
-      () => {}
-    );
-
     // Show the scroll top button when the user scrolls down
     const appElement = this.shadowRoot?.querySelector('.app');
     if (appElement) {
@@ -433,60 +422,6 @@ export class EuphonyApp extends LitElement {
   //==========================================================================||
   //                              Custom Methods                              ||
   //==========================================================================||
-  async initData() {
-    this.isLoadingData = true;
-
-    if (conversationIndex !== null) {
-      const conversationIndexNumber = parseInt(conversationIndex);
-      this.curPage =
-        Math.floor(conversationIndexNumber / this.itemsPerPage) + 1;
-    }
-
-    // URL loading is not supported; always load the bundled demo data.
-    const response = await fetch('examples/euphony-convo-100.jsonl');
-    const responseText = await response.text();
-    const conversationList: string[] = responseText
-      .split('\n')
-      .filter(d => d !== '');
-
-    this.dataType = DataType.CONVERSATION;
-    this.allConversationData = conversationList.map(item => {
-      const parsed = parseConversationJSONString(item);
-      if (parsed === null) {
-        throw new Error('Failed to parse conversation JSON string');
-      }
-      return parsed;
-    });
-
-    if (this.isEditorMode) {
-      this.selectedConversationIDs = new Set();
-      for (let i = 0; i < conversationList.length; i++) {
-        this.selectedConversationIDs.add(i);
-      }
-    }
-
-    this._totalConversationSize = this.allConversationData.length;
-
-    if (this.curPage > this.totalPageNum) {
-      console.error('The conversation index is out of bound.');
-      this.curPage = 1;
-    }
-
-    this.conversationData = this.allConversationData.slice(
-      (this.curPage - 1) * this.itemsPerPage,
-      this.curPage * this.itemsPerPage
-    );
-    this.isLoadingData = false;
-
-    if (urlHash !== '' && messageIndex !== null) {
-      await this.allChildrenUpdateComplete();
-      this.scrollToMessage(urlHash, messageIndex);
-    } else if (urlHash !== '') {
-      await this.allChildrenUpdateComplete();
-      this.scrollToConversation(urlHash);
-    }
-  }
-
   //==========================================================================||
   //                              Event Handlers                              ||
   //==========================================================================||

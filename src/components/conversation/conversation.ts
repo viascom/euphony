@@ -70,6 +70,7 @@ import '../token-window/token-window';
 import shoelaceCSS from '@shoelace-style/shoelace/dist/themes/light.css?inline';
 import iconArrow from '../../images/icon-arrow-right.svg?raw';
 import iconAssistant from '../../images/icon-assistant.svg?raw';
+import iconBrain from '../../images/icon-brain.svg?raw';
 import iconChevron from '../../images/icon-chevron-up-lg.svg?raw';
 import iconCopy from '../../images/icon-copy.svg?raw';
 import iconDownload from '../../images/icon-download.svg?raw';
@@ -2009,7 +2010,13 @@ export class EuphonyConversation extends LitElement {
     return `${dateString} ${timeString}`;
   }
 
-  getAuthorIcon(role: Role) {
+  getAuthorIcon(role: Role, message?: Message) {
+    if (message?.channel === 'analysis') {
+      return html`<span class="role-icon svg-icon"
+        >${unsafeHTML(iconBrain)}</span
+      >`;
+    }
+
     let authorIcon = html`<span class="role-icon"
       >${unsafeHTML(iconUser)}</span
     >`;
@@ -2674,7 +2681,7 @@ export class EuphonyConversation extends LitElement {
       for (const [i, message] of curMessages.entries()) {
         // Get the role of the author and select the icon
         const role = message.role;
-        const authorIcon = this.getAuthorIcon(role);
+        const authorIcon = this.getAuthorIcon(role, message);
 
         // Show the author's name if it is set
         let authorName = html``;
@@ -2722,10 +2729,17 @@ export class EuphonyConversation extends LitElement {
 
         // Show the channel if it is set
         let channelLabel = html``;
+        const isAnalysisChannel = message.channel === 'analysis';
         if (message.channel !== undefined && message.channel !== null) {
+          const channelDisplayText = isAnalysisChannel
+            ? 'thinking'
+            : message.channel;
+          const channelClasses = isAnalysisChannel
+            ? 'label label-text channel channel-analysis'
+            : 'label label-text channel';
           channelLabel = html`
-            <span class="label label-text channel">
-              ${arrow}<span class="channel-text">${message.channel}</span></span
+            <span class=${channelClasses}>
+              ${arrow}<span class="channel-text">${channelDisplayText}</span></span
             >
           `;
         }
@@ -2809,11 +2823,16 @@ export class EuphonyConversation extends LitElement {
             ></euphony-message-hidden>`
           : html``;
 
+        const wrappedContent = isAnalysisChannel
+          ? html`<div class="analysis-block">${messageContentTemplate}</div>`
+          : messageContentTemplate;
+
         messageElements = html`${messageElements}
           <div
             class="message"
             ?is-user=${role === Role.User}
             ?is-assistant=${role === Role.Assistant}
+            ?is-analysis=${isAnalysisChannel}
             style=${styleToString(customMessageLabelStyleConfig)}
           >
             <div
@@ -2832,7 +2851,7 @@ export class EuphonyConversation extends LitElement {
               ${recipientLabel} ${channelLabel} ${customLabels}
             </div>
 
-            ${messageContentTemplate} ${messageHiddenTemplate}
+            ${wrappedContent} ${messageHiddenTemplate}
           </div> `;
       }
 

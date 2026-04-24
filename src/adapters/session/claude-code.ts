@@ -68,13 +68,13 @@ const inferLanguageFromPath = (path: string): string => {
 export const isClaudeCodeSessionJSONL = (raw: unknown[]): boolean => {
   const entries = normalizeEntries(raw);
   if (entries.length === 0) return false;
-  // Distinctive marker set: claude-code entries carry uuid + sessionId, or
-  // are summary entries with a leafUuid.
+  // Distinctive marker: any record carrying a string `sessionId` (the field is
+  // pervasive across every Claude Code entry type — user/assistant/attachment/
+  // permission-mode/system/last-prompt/custom-title/agent-name — and is not
+  // used by the Codex format), or a `summary` entry with a `leafUuid`.
   const hits = entries.filter(
     e =>
-      ((e.type === 'user' || e.type === 'assistant') &&
-        typeof e.uuid === 'string' &&
-        typeof e.sessionId === 'string') ||
+      typeof e.sessionId === 'string' ||
       (e.type === 'summary' && typeof e.leafUuid === 'string')
   ).length;
   return hits / entries.length >= 0.6;
@@ -204,15 +204,55 @@ export const parseClaudeCodeSession = (
             }
           });
         }
-        if (block.type === 'thinking' && typeof block.thinking === 'string') {
+        if (block.type === 'thinking') {
+          const plaintext =
+            typeof block.thinking === 'string' ? block.thinking : '';
+          const signature =
+            typeof block.signature === 'string' ? block.signature : '';
+          const sigPreview =
+            signature.length > 100 ? `${signature.slice(0, 100)}…` : signature;
+          const text =
+            plaintext.length > 0
+              ? plaintext
+              : signature.length > 0
+                ? `signature: ${sigPreview}`
+                : '(thinking redacted)';
           messages.push({
             id: `${sessionId}-${entry.uuid ?? messages.length}-thinking`,
             role: Role.Assistant,
-            content: [{ text: block.thinking }],
+            content: [{ text }],
             channel: 'analysis',
             metadata: {
               claude_code_entry_type: 'assistant',
               claude_code_block_type: 'thinking',
+              claude_code_thinking_redacted: plaintext.length === 0,
+              claude_code_thinking_signature: signature || undefined,
+              claude_code_uuid: entry.uuid,
+              claude_code_parent_uuid: entry.parentUuid
+            }
+          });
+        }
+        if (block.type === 'redacted_thinking') {
+          const data = typeof block.data === 'string' ? block.data : '';
+          const dataPreview =
+            data.length > 100 ? `${data.slice(0, 100)}…` : data;
+          messages.push({
+            id: `${sessionId}-${entry.uuid ?? messages.length}-thinking`,
+            role: Role.Assistant,
+            content: [
+              {
+                text:
+                  data.length > 0
+                    ? `redacted_thinking: ${dataPreview}`
+                    : '(thinking redacted)'
+              }
+            ],
+            channel: 'analysis',
+            metadata: {
+              claude_code_entry_type: 'assistant',
+              claude_code_block_type: 'redacted_thinking',
+              claude_code_thinking_redacted: true,
+              claude_code_thinking_data: data || undefined,
               claude_code_uuid: entry.uuid,
               claude_code_parent_uuid: entry.parentUuid
             }

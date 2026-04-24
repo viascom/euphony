@@ -29,6 +29,9 @@ describe('isClaudeCodeSessionJSONL', () => {
   it('rejects empty', () => {
     expect(isClaudeCodeSessionJSONL(loadFixture('edge-empty.jsonl'))).toBe(false);
   });
+  it('accepts v2.1.x sessions dominated by attachment/permission-mode/file-history-snapshot records', () => {
+    expect(isClaudeCodeSessionJSONL(loadFixture('v2-1-session.jsonl'))).toBe(true);
+  });
 });
 
 describe('parseClaudeCodeSession', () => {
@@ -53,6 +56,114 @@ describe('parseClaudeCodeSession', () => {
     const thinking = result!.conversation.messages.find(m => m.channel === 'analysis');
     expect(thinking).toBeTruthy();
     expect(thinking!.role).toBe('assistant');
+  });
+
+  it('renders signed-but-empty thinking with a redaction placeholder', () => {
+    const entries: unknown[] = [
+      {
+        type: 'user',
+        uuid: 'u1',
+        parentUuid: null,
+        sessionId: 's-redact',
+        message: { role: 'user', content: 'Think about it.' }
+      },
+      {
+        type: 'assistant',
+        uuid: 'a1',
+        parentUuid: 'u1',
+        sessionId: 's-redact',
+        message: {
+          role: 'assistant',
+          model: 'claude-opus-4-7',
+          content: [
+            { type: 'thinking', thinking: '', signature: 'sig-xyz' },
+            { type: 'text', text: 'done' }
+          ]
+        }
+      }
+    ];
+    const result = parseClaudeCodeSession(entries);
+    expect(result).not.toBeNull();
+    const thinking = result!.conversation.messages.find(
+      m => m.channel === 'analysis'
+    );
+    expect(thinking).toBeTruthy();
+    const text = (thinking!.content as Record<string, unknown>[])[0].text;
+    expect(String(text)).toContain('signature:');
+    expect(String(text)).toContain('sig-xyz');
+    expect(thinking!.metadata?.claude_code_thinking_redacted).toBe(true);
+    expect(thinking!.metadata?.claude_code_thinking_signature).toBe('sig-xyz');
+  });
+
+  it('truncates long signatures to 100 chars in the displayed text but keeps the full value in metadata', () => {
+    const longSig = 'A'.repeat(250);
+    const entries: unknown[] = [
+      {
+        type: 'user',
+        uuid: 'u1',
+        parentUuid: null,
+        sessionId: 's-trunc',
+        message: { role: 'user', content: 'Think.' }
+      },
+      {
+        type: 'assistant',
+        uuid: 'a1',
+        parentUuid: 'u1',
+        sessionId: 's-trunc',
+        message: {
+          role: 'assistant',
+          model: 'claude-opus-4-7',
+          content: [
+            { type: 'thinking', thinking: '', signature: longSig },
+            { type: 'text', text: 'done' }
+          ]
+        }
+      }
+    ];
+    const result = parseClaudeCodeSession(entries);
+    const thinking = result!.conversation.messages.find(
+      m => m.channel === 'analysis'
+    )!;
+    const text = String((thinking.content as Record<string, unknown>[])[0].text);
+    expect(text).toBe(`signature: ${'A'.repeat(100)}…`);
+    expect(thinking.metadata?.claude_code_thinking_signature).toBe(longSig);
+  });
+
+  it('renders redacted_thinking blocks with a placeholder', () => {
+    const entries: unknown[] = [
+      {
+        type: 'user',
+        uuid: 'u1',
+        parentUuid: null,
+        sessionId: 's-redact2',
+        message: { role: 'user', content: 'Think quietly.' }
+      },
+      {
+        type: 'assistant',
+        uuid: 'a1',
+        parentUuid: 'u1',
+        sessionId: 's-redact2',
+        message: {
+          role: 'assistant',
+          model: 'claude-opus-4-7',
+          content: [
+            { type: 'redacted_thinking', data: 'opaque-blob' },
+            { type: 'text', text: 'done' }
+          ]
+        }
+      }
+    ];
+    const result = parseClaudeCodeSession(entries);
+    expect(result).not.toBeNull();
+    const thinking = result!.conversation.messages.find(
+      m => m.channel === 'analysis'
+    );
+    expect(thinking).toBeTruthy();
+    expect(thinking!.metadata?.claude_code_block_type).toBe('redacted_thinking');
+    const text = (thinking!.content as Record<string, unknown>[])[0].text;
+    expect(String(text)).toContain('redacted_thinking:');
+    expect(String(text)).toContain('opaque-blob');
+    expect(thinking!.metadata?.claude_code_thinking_data).toBe('opaque-blob');
   });
 
   it('renders Bash tool_use as a bash code block with channel=call', () => {

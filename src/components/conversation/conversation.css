@@ -454,6 +454,21 @@ euphony-text-message {
   }
 }
 
+.analysis-block {
+  grid-column: 2;
+  border-left: 2px solid
+    color-mix(in lab, var(--assistant-color) 45%, transparent);
+  background: color-mix(in lab, var(--assistant-color) 5%, transparent);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-style: italic;
+  opacity: 0.9;
+}
+
+.channel-analysis .channel-text {
+  font-variant: small-caps;
+}
+
 .message-info {
   grid-column: 1;
   padding: var(--message-info-padding);
