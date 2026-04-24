@@ -111,4 +111,18 @@ describe('parseClaudeCodeSession', () => {
     expect(outputs[0].recipient).toBe('Bash');
     expect(outputs[0].role).toBe('tool');
   });
+
+  it('sums usage across assistant entries into a Tokens label', () => {
+    const result = parseClaudeCodeSession(loadFixture('tool-use-session.jsonl'));
+    const tokensLabel = result!.customLabels.find(l => l[0] === 'Tokens');
+    expect(tokensLabel).toBeTruthy();
+    // fixture has one assistant entry with usage (12 + 4 = 16)
+    expect(Number(tokensLabel![1])).toBe(16);
+  });
+
+  it('skips malformed lines and parses what it can', () => {
+    const result = parseClaudeCodeSession(loadFixture('edge-malformed.jsonl'));
+    expect(result).not.toBeNull();
+    expect(result!.conversation.messages.length).toBeGreaterThan(0);
+  });
 });

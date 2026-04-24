@@ -263,10 +263,31 @@ export const parseClaudeCodeSession = (
     }
   }
 
+  let totalTokens = 0;
+  for (const e of entries) {
+    if (e.type === 'assistant' && e.message?.usage) {
+      totalTokens +=
+        (e.message.usage.input_tokens ?? 0) +
+        (e.message.usage.output_tokens ?? 0);
+    }
+  }
+
   const customLabels: string[][] = [
     ['Session', sessionId.slice(0, 8), sessionId, config.colors['blue-700']],
     ['Events', String(entries.length), 'JSONL line count', config.colors['green-700']]
   ];
+  const firstAssistantModel2 = entries.find(
+    e => e.type === 'assistant' && e.message?.model
+  )?.message?.model;
+  if (firstAssistantModel2) {
+    customLabels.push(['Model', firstAssistantModel2, 'First observed assistant model', config.colors['purple-700']]);
+  }
+  if (firstNonSummary?.version) {
+    customLabels.push(['CLI', firstNonSummary.version, 'Claude Code CLI version', config.colors['gray-700']]);
+  }
+  if (totalTokens > 0) {
+    customLabels.push(['Tokens', String(totalTokens), 'Sum of input+output tokens across assistant entries', config.colors['orange-700']]);
+  }
 
   return {
     conversation: {
