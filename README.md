@@ -39,7 +39,7 @@ Pick a specific source via the main menu (`Load Codex session`, `Load Claude Cod
 | ------------------ | -------------------- | ---------------------------------------------------- |
 | Harmony (default)  | supported            | Existing Conversation / JSON auto-detection path.    |
 | Codex              | supported            | Previously auto-detected; now explicit.              |
-| Claude Code        | **new in this release** | `.jsonl` files under `~/.claude/projects/...`.    |
+| Claude Code        | supported            | `.jsonl` files under `~/.claude/projects/...`.    |
 | Gemini CLI         | supported            | Single-file JSON sessions from `~/.gemini/tmp/*/chats/`. |
 | Copilot CLI        | supported            | Event-stream `.jsonl` from `~/.copilot/session-state/*/`. |
 | OpenCode           | planned              | Coming in a future release.                          |
@@ -57,7 +57,7 @@ Accepted `source` values: `codex`, `claude-code`, `gemini-cli`, `copilot-cli`.
 
 There are two ways you can use Euphony.
 
-1. Use the [standalone app](https://openai.github.io/euphony/) to view Harmony JSON/JSONL data, Codex sessions, and Claude Code sessions.
+1. Use the [standalone app](https://openai.github.io/euphony/) to view Harmony JSON/JSONL data, Codex sessions, Claude Code sessions, Gemini CLI sessions, and Copilot CLI sessions.
 2. Use the Euphony JavaScript library to render Harmony data in your own web app.
 
 ### Use [Euphony](https://openai.github.io/euphony/) to View My Data

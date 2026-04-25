@@ -88,6 +88,45 @@ describe('parseCopilotCliSession', () => {
     expect(result!.conversation.metadata?.copilot_cli_dropped_unknown).toBe(0);
   });
 
+  it('flags failed tool results with copilot_cli_error metadata', () => {
+    const events = [
+      {
+        type: 'session.start',
+        data: {
+          sessionId: 'err-test',
+          producer: 'copilot-agent',
+          copilotVersion: '1.0.0',
+          context: { cwd: '/w', branch: 'main' }
+        },
+        id: 'e1',
+        timestamp: '2026-04-25T00:00:00.000Z'
+      },
+      {
+        type: 'assistant.message',
+        data: {
+          content: 'calling',
+          toolRequests: [
+            { toolCallId: 'tc1', name: 'glob', arguments: { pattern: '*' } }
+          ]
+        },
+        id: 'e2',
+        timestamp: '2026-04-25T00:00:01.000Z'
+      },
+      {
+        type: 'tool.execution_complete',
+        data: { toolCallId: 'tc1', success: false, result: 'boom' },
+        id: 'e3',
+        timestamp: '2026-04-25T00:00:02.000Z'
+      }
+    ];
+    const result = parseCopilotCliSession(events);
+    const output = result!.conversation.messages.find(
+      m => m.channel === 'output' && m.metadata?.copilot_cli_tool_call_id === 'tc1'
+    );
+    expect(output).toBeTruthy();
+    expect(output!.metadata?.copilot_cli_error).toBe(true);
+  });
+
   it('produces customLabels with Session, Model, CLI, Events', () => {
     const result = parseCopilotCliSession(loadFixture('sample-session.jsonl'));
     const names = result!.customLabels.map(l => l[0]);
