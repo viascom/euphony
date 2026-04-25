@@ -155,8 +155,9 @@ export const parseGeminiCliSession = (
     }
   });
 
-  for (const entry of entries) {
-    if (!isRecord(entry) || typeof entry.type !== 'string') continue;
+  for (const rawEntry of entries) {
+    if (!isRecord(rawEntry) || typeof rawEntry.type !== 'string') continue;
+    const entry = rawEntry as unknown as GeminiEntry;
     const entryId = typeof entry.id === 'string' ? entry.id : `${messages.length}`;
 
     if (entry.type === 'info') {

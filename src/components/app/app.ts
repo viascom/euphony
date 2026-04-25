@@ -77,6 +77,8 @@ type MenuItems =
   | 'Load local file'
   | 'Load Codex session'
   | 'Load Claude Code session'
+  | 'Load Gemini CLI session'
+  | 'Load Copilot CLI session'
   | 'Editor mode'
   | 'Leave editor mode'
   | 'Preferences'
@@ -636,6 +638,16 @@ export class EuphonyApp extends LitElement {
       }
       case 'Load Claude Code session': {
         this.sessionSourceId = 'claude-code';
+        this.localFileInputElement?.click();
+        break;
+      }
+      case 'Load Gemini CLI session': {
+        this.sessionSourceId = 'gemini-cli';
+        this.localFileInputElement?.click();
+        break;
+      }
+      case 'Load Copilot CLI session': {
+        this.sessionSourceId = 'copilot-cli';
         this.localFileInputElement?.click();
         break;
       }
@@ -1882,6 +1894,14 @@ export class EuphonyApp extends LitElement {
                   },
                   {
                     name: 'Load Claude Code session',
+                    icon: iconLaptop
+                  },
+                  {
+                    name: 'Load Gemini CLI session',
+                    icon: iconLaptop
+                  },
+                  {
+                    name: 'Load Copilot CLI session',
                     icon: iconLaptop
                   },
                   {
