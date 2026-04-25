@@ -41,6 +41,30 @@ describe('parseSession', () => {
     expect(parsed!.conversation.messages.length).toBeGreaterThan(0);
   });
 
+  it('dispatches gemini-cli to the gemini adapter', () => {
+    const raw = readFileSync(
+      resolve(__dirname, '..', 'fixtures', 'gemini-cli', 'sample-session.json'),
+      'utf8'
+    );
+    const parsed = parseSession('gemini-cli', [JSON.parse(raw)]);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.conversation.messages.length).toBeGreaterThan(0);
+  });
+
+  it('dispatches copilot-cli to the copilot adapter', () => {
+    const raw = readFileSync(
+      resolve(__dirname, '..', 'fixtures', 'copilot-cli', 'sample-session.jsonl'),
+      'utf8'
+    );
+    const events = raw
+      .split('\n')
+      .filter(Boolean)
+      .map((l: string) => JSON.parse(l));
+    const parsed = parseSession('copilot-cli', events);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.conversation.messages.length).toBeGreaterThan(0);
+  });
+
   // Sanity check that the stub object compiles against the interface.
   it('type-matches SessionAdapter', () => {
     expect(stubAdapter.id).toBe('codex');
