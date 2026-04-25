@@ -40,14 +40,16 @@ Pick a specific source via the main menu (`Load Codex session`, `Load Claude Cod
 | Harmony (default)  | supported            | Existing Conversation / JSON auto-detection path.    |
 | Codex              | supported            | Previously auto-detected; now explicit.              |
 | Claude Code        | **new in this release** | `.jsonl` files under `~/.claude/projects/...`.    |
-| Gemini CLI         | planned              | Coming in a future release.                          |
-| Copilot CLI        | planned              | Coming in a future release.                          |
+| Gemini CLI         | supported            | Single-file JSON sessions from `~/.gemini/tmp/*/chats/`. |
+| Copilot CLI        | supported            | Event-stream `.jsonl` from `~/.copilot/session-state/*/`. |
 | OpenCode           | planned              | Coming in a future release.                          |
 | Cline              | planned              | Coming in a future release.                          |
 
 ### Embedding a specific source
 
 `<euphony-session source="claude-code" session-string="...">` renders a Claude Code session directly from a JSON/JSONL string.
+
+Accepted `source` values: `codex`, `claude-code`, `gemini-cli`, `copilot-cli`.
 
 `<euphony-codex>` is preserved as a backwards-compatible alias for `<euphony-session source="codex">`.
 
@@ -65,6 +67,8 @@ There are two ways you can use Euphony.
    - **Load local file** — open a local `.json` or `.jsonl` Harmony file
    - **Load Codex session** — open a Codex CLI `.jsonl` session file
    - **Load Claude Code session** — open a Claude Code `.jsonl` session file (from `~/.claude/projects/`)
+   - **Load Gemini CLI session** — open a Gemini CLI `.json` session file (from `~/.gemini/tmp/<project>/chats/`)
+   - **Load Copilot CLI session** — open a Copilot CLI `.jsonl` event stream (from `~/.copilot/session-state/<uuid>/events.jsonl`)
 2. Euphony parses the data according to the action you picked and renders it.
 
 ### Integrate Euphony into My Web App
