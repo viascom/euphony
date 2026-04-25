@@ -32,6 +32,21 @@ describe('isClaudeCodeSessionJSONL', () => {
   it('accepts v2.1.x sessions dominated by attachment/permission-mode/file-history-snapshot records', () => {
     expect(isClaudeCodeSessionJSONL(loadFixture('v2-1-session.jsonl'))).toBe(true);
   });
+  it('rejects a Gemini CLI session', () => {
+    const raw = readFileSync(
+      resolve(__dirname, '..', 'fixtures', 'gemini-cli', 'sample-session.json'),
+      'utf8'
+    );
+    expect(isClaudeCodeSessionJSONL([JSON.parse(raw)])).toBe(false);
+  });
+  it('rejects a Copilot CLI session', () => {
+    const raw = readFileSync(
+      resolve(__dirname, '..', 'fixtures', 'copilot-cli', 'sample-session.jsonl'),
+      'utf8'
+    );
+    const events = raw.split('\n').filter(Boolean).map(l => JSON.parse(l));
+    expect(isClaudeCodeSessionJSONL(events)).toBe(false);
+  });
 });
 
 describe('parseClaudeCodeSession', () => {
