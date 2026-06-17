@@ -41,7 +41,7 @@
     "@xiaohk/utils": "^0.1.0",
     "async-mutex": "^0.5.0",
     "d3-format": "^3.1.2",
-    "dompurify": "^3.4.0",
+    "dompurify": "^3.4.9",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-lit": "^2.2.1",
